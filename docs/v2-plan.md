@@ -18,6 +18,11 @@ flexible.
 - **A4** (branch `assignment/a4`, based on `main`) captures passthrough camera frames and sends
   them to an LLM. It also adds `com.unity.ai.inference` for object detection. See
   [reference/a4-camera-llm.md](reference/a4-camera-llm.md).
+- **A5** (branch `assignment/a5`, on top of A4; local to Devansh, not pushed) is a talking dog:
+  voice → LLM with a multi-round tool loop → voice. The dog reads the MRUK room, walks on a
+  runtime NavMesh built from the scan, and builds voxel models on real tables. The navigation
+  and placement code is directly reusable here. See
+  [reference/a5-talking-dog.md](reference/a5-talking-dog.md).
 - **Open problems from the v1 presentation** (section 7 of the v1 notes):
   - The test headset refuses the app's room query, so demos run in the MRUK sample room and the
     fire, doors and furniture don't line up with the real space.
@@ -39,7 +44,8 @@ record of how ready each person is.
 | --- | --- |
 | Fix the v1 problems first, in the real room | AI voice coach / conversational briefing |
 | Full app shell: menu, scenario select, settings, history | Multiplayer or instructor-led drills |
-| Object detection on passthrough frames (inspired by A4) | A5 content |
+| Object detection on passthrough frames (inspired by A4) | A5's voxel building (assignment-specific) |
+| Room navigation from A5 (`RoomNav`) | |
 | Occlusion with Environment Depth | |
 | Multi-room evacuation routes | |
 | More scenarios and equipment | |
@@ -48,9 +54,78 @@ record of how ready each person is.
 
 ---
 
+## Final project deadline (Dec 23)
+
+v2 is also our course final project. **Everything is due Dec 23, 11:59 pm.** The final
+presentation is in the scheduled session (date: _TBD, fill in_). Ten phases don't fit in 12
+days, so every phase has a **cut** in the [status table](#status):
+
+- **must**: ships for the final, or the demo and report don't hold together.
+- **should**: the headline feature if time allows. Start it, and cut scope rather than slip.
+- **stretch**: only after the must items work on the headset. Otherwise it goes in the report as
+  future work.
+
+### Deliverables
+
+| Deliverable | Points | Owner | What it needs from the build |
+| --- | --- | --- | --- |
+| Technical report (PDF, >1500 words, screenshots) | 12 (incl. 4 for code) | Shivank | Architecture notes and screenshots from Devansh |
+| ↳ Motivation and goal | 2 | Shivank | Reuse [v1-pitch.md](v1-pitch.md) |
+| ↳ Design and implementation write-up | 3 | Shivank, Devansh reviews | Diagrams of `AppFlow`, `RoomNav`, scoring; user experience section from Samuel's user guide |
+| ↳ Code: GitHub repo and README for running it | 4 | Devansh | Clean `main` and README |
+| ↳ Reflection: work split (plan vs. actual) | 0.5 | Shivank | This doc's status table and owners are the record |
+| ↳ Reflection: evaluation (≥3 people new to the project) | 1.5 | Shivank | A stable build by Dec 19 |
+| ↳ Acknowledgements and citations | 1 | Samuel | Asset/model/code list (see below) |
+| Demo video | 8 | Samuel | Devansh records headset footage |
+| ↳ Working demo and use cases | 4 | Samuel | Feature freeze build |
+| ↳ Failure cases and limitations | 2 | Samuel | Devansh lists known failures (e.g. room-load refusal, no occlusion) |
+| ↳ Narrative: voice-over and annotations | 2 | Samuel | — |
+| Presentation slides (pass/fail; required) | — | Samuel | Title, updates since FP2, demo, reflection, acknowledgements |
+| Presentation run-sheet and rehearsal | — | Samuel | Who says what, timings (2 / 5 / 3 min), hand-offs |
+| Live demo in the presentation (bonus) | +1 | Devansh | A known-good room and a fallback video |
+
+**Running acknowledgements list:** anyone who adds an asset, model, dataset, package, tutorial
+or code snippet adds a line to `docs/acknowledgements.md` the same day. Samuel owns the file and
+turns it into the final slide and the report section.
+
+**Updates since FP2:** Samuel keeps a short list in `docs/fp2-updates.md` of FP2 feedback and
+what we changed for it. It feeds the slides and the report.
+
+**User guide:** Samuel writes `docs/user-guide.md`, a plain-language guide for a first-time
+player: putting the headset on, Space Setup, controls, what each scenario asks, and how to read
+the score. The evaluation sessions, the video narration and the report's user-experience section
+all reuse it.
+
+### Who does what
+
+This is the general split, not a wall: everyone helps across all of it (testing on the headset,
+reviewing the report, rehearsing the demo). The owner of an item leads it and makes sure it
+lands. Devansh leads the technical build. Shivank leads the report, the evaluation and the data
+side. Samuel leads the presentation, the video and the user-facing guides.
+
+| Person | Build work | Deliverables |
+| --- | --- | --- |
+| **Devansh** | Phases 0, 1, 2, 3, 5 (and 4, 6 if there's time): A4/A5 import, secrets, `RoomNav`, real-room loading, `AppFlow`, detection, new scenario | Code repo and README, headset footage, live demo, technical review of the report |
+| **Shivank** | Phase 8: study protocol, questionnaires, running sessions, analysis. Phase 7 light: CSV/JSON export of `DrillRecord` (Devansh provides `DrillRecord`). Phase 9 light: find free models and sounds (extinguisher, alarm, fire audio) with licences and import them into Unity | Technical report (owner and editor), evaluation chapter |
+| **Samuel** | In-app text: briefing and tip wording for each scenario, debrief wording, menu labels (Devansh wires them in) | Slides, presentation run-sheet and rehearsal, demo video (storyboard, voice-over, edit, failure-case segment), user guide, participant pre-brief script for the evaluation, acknowledgements, FP2 updates list |
+
+### Schedule
+
+| Dates | Devansh | Shivank | Samuel |
+| --- | --- | --- | --- |
+| Dec 11–13 | Phase 0; start Phase 1 and `RoomNav` | Report outline; evaluation protocol and questionnaires | FP2 updates list; slide skeleton; video storyboard |
+| Dec 14–17 | Phase 1 done; Phase 2 `AppFlow` and menus | Pilot evaluation on the v1 drill (1 person); asset sourcing and import; motivation text | User guide draft; scenario briefing and tip text; acknowledgements list |
+| Dec 17–19 | Phase 5 scenario; Phase 3 minimal detection. **Feature freeze Dec 19** | `DrillRecord` export; implementation section from Devansh's notes | Participant pre-brief script; voice-over draft; record B-roll with Devansh |
+| Dec 20–21 | Bug fixes only; record final headset footage; list failure cases | Run ≥3 evaluation sessions (Samuel pre-briefs); write up results | Edit the video; slides near final; presentation run-sheet |
+| Dec 22 | Report review; README; live-demo rehearsal | Final report PDF | Final video and slides; full rehearsal with the team |
+| Dec 23 | Check the repo link | **Submit all four links** | Check that the instructor and TAs can open each link |
+
+---
+
 ## How to use this plan
 
-1. **One phase at a time, in order** (phases 7 and 8 can overlap with earlier ones).
+1. **Three parallel tracks, one owner per phase** (see the Owner column). Within a track, go in
+   order. Phases marked *stretch* wait until the *must* phases are done.
 2. **When a phase starts**, write `docs/phases/<nn>-<name>.md` (for example
    `docs/phases/01-solid-ground.md`) with the detailed design, tasks and decisions. That doc goes
    in depth; this one stays short. Add it to [docs/README.md](README.md).
@@ -62,38 +137,46 @@ record of how ready each person is.
 
 ### Status
 
-| # | Phase | State | Phase doc |
-| --- | --- | --- | --- |
-| 0 | Groundwork | not started | — |
-| 1 | Solid Ground | not started | — |
-| 2 | Front Door | not started | — |
-| 3 | Eyes | not started | — |
-| 4 | Hidden Fire | not started | — |
-| 5 | New Drills | not started | — |
-| 6 | Many Rooms | not started | — |
-| 7 | Debrief+ | not started | — |
-| 8 | Field Test | not started | — |
-| 9 | Real Props | not started | — |
+| # | Phase | Owner | Cut (Dec 23) | State | Phase doc |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Groundwork | Devansh | must | not started | — |
+| 1 | Solid Ground (+ `RoomNav`) | Devansh | must | not started | — |
+| 2 | Front Door | Devansh | must (light: Home → Select → Drill → Debrief) | not started | — |
+| 3 | Eyes | Devansh | should (extinguisher only) | not started | — |
+| 4 | Hidden Fire | Devansh | stretch | not started | — |
+| 5 | New Drills | Devansh | must (1 new scenario) | not started | — |
+| 6 | Many Rooms | Devansh | stretch | not started | — |
+| 7 | Debrief+ | Devansh (`DrillRecord`), Shivank (export) | should (record and export only) | not started | — |
+| 8 | Field Test | Shivank | must (≥3 people) | not started | — |
+| 9 | Real Props | Shivank (sourcing and import), Devansh (swap-in) | stretch | not started | — |
 
 **Order rationale:** first make the drill work in the *real* room (1), then build the shell that
 everything else plugs into (2). Then add the headline new capability, detection (3), followed by
 realism (4), content (5, 6) and evaluation (7, 8). A light Field Test pass after phase 2 is
-encouraged, so feedback arrives early.
+encouraged, so feedback arrives early. `RoomNav` (from A5) is built in phase 1 because phases 1,
+5 and 6 all use it.
 
 ---
 
 ## Phase 0: Groundwork
 
-**Goal:** a clean v2 branch that holds the v1 drill code and the A4 code, with no secrets and
-with docs everyone can find.
+**Goal:** a clean v2 branch that holds the v1 drill code, the A4 code and the reusable A5 code,
+with no secrets and with docs everyone can find.
 
 **Scope**
 - Bring the A4 code in: cherry-pick `c0f9655` from `assignment/a4` (it touches
   `A3TalkingCube.cs`, `A4CameraFrameProvider.cs` and `Packages/manifest.json`), then move the
   camera code to `Assets/Script/Vision/CameraFeed.cs` under the `MRExitReady.Vision` namespace.
+- Bring the A5 code in from `assignment/a5` (Devansh's local branch): only
+  `Assets/Scripts/A5/*.cs`, `Dog.prefab` and its materials. Leave out the `.mp4` recordings and
+  the build output in that commit. A5 moves to `Assets/Script/` (singular) like the rest.
+- **Manifest:** add `horizonos.permission.HEADSET_CAMERA` (needed by A4's camera code; v2 lacks
+  it). A5 also switched the activity to `AppUIGameActivity`, pulled in by the Inference Engine
+  package's UI dependency. Test on the headset before keeping that change.
 - **Secrets:** rotate the leaked gateway key. Move keys into a git-ignored `AppSecrets` asset
   (or a file under `StreamingAssets/` listed in `.gitignore`), and never into serialized scene
-  fields.
+  fields. This covers `A3TalkingCube`, `A4CameraFrameProvider` and `A5TalkingDog`, which all
+  have an `apiKey` field today.
 - **Scenes:** split `SampleScene` into `Boot` (rig, passthrough, MRUK, app flow) and `Drill`
   (or keep one scene with clear roots; decide in the phase doc). Delete the inactive
   assignment leftovers listed in the README once the history note is kept.
@@ -103,12 +186,14 @@ with docs everyone can find.
   and note in the README that the project should not live in an iCloud-synced folder, because
   evicted files stall git.
 
-**Builds on:** `README.md`, `.gitignore`, `Assets/Script/AIGatewayHelpers.cs`, `A4CameraFrameProvider.cs`.
+**Builds on:** `README.md`, `.gitignore`, `Assets/Script/AIGatewayHelpers.cs`, `A4CameraFrameProvider.cs`,
+A5's `A5DogWorld.cs`, `DogTools.cs` and `A5TalkingDog.cs`.
 
 **Done when:** `feature/v2` builds and runs the v1 drill on the headset, the A4 camera preview
 works, and no key is in a tracked file.
 
 **Open questions:** one scene or two? Keep `A3TalkingCube` at all, or keep only the gateway helper?
+Keep the dog as a scene object, or only as a prefab for phase 5?
 
 ---
 
@@ -127,19 +212,32 @@ works, and no key is in a tracked file.
 - **Real-room alignment:** verify that the fire, alarm, extinguisher and doors land on real
   surfaces in 3+ different real rooms. Fix `RoomGeometry` and `RoomExitScenario` placement edge
   cases (small rooms, doors in corners, cluttered floors).
+- **`RoomNav`** (from A5's `A5DogWorld`): one shared module in `Assets/Script/Rooms` for
+  - a NavMesh built at runtime with MRUK `SceneNavigation` (floors walkable, furniture as
+    obstacles),
+  - safe-spot search: a floor point that is in the room and not inside a furniture volume
+    (A5's `TryFindSpawn`),
+  - approach points: a reachable spot beside an object, trying 8 directions (A5's `TryFindPath`),
+  - tabletop pose and size for a table or counter (A5's `TryGetTabletop`).
+
+  Use it to fix the placement edge cases above (cluttered floors, props inside furniture), so
+  phases 5 and 6 inherit it.
 - **On-headset tuning:** frame rate, particle counts, panel readability and comfort.
 
-**Named modules:** `RoomLoadDiagnostics` (structured load report shown in the HUD and logs).
+**Named modules:** `RoomLoadDiagnostics` (structured load report shown in the HUD and logs),
+`RoomNav`.
 
 **Builds on:** `Assets/Script/MRUK/StartupRoomScan.cs`, `Assets/Script/Drill/RoomGeometry.cs`,
 `Assets/Script/Drill/RoomExitScenario.cs`, `Assets/Script/Drill/RoomVisuals.cs`,
-[scene-fixes.md](scene-fixes.md).
+[scene-fixes.md](scene-fixes.md), A5's `A5DogWorld.cs`.
 
 **Done when:** the drill loads the real room on at least one of our headsets without the
-fallback, and placement looks right in 3 rooms.
+fallback, placement looks right in 3 rooms, and `RoomNav` returns a path from the user to each
+exit door.
 
 **Open questions:** if the refusal turns out to be device- or account-specific, do we document a
-workaround and move on?
+workaround and move on? For the final (Dec 23), a labelled sample-room fallback is acceptable
+if the real room still won't load; it then goes in the video's limitations segment.
 
 ---
 
@@ -194,7 +292,12 @@ hazards with object detection on passthrough camera frames, and the drill uses w
   - A pre-drill **Room Safety Check** lists what was found and what is missing ("no
     extinguisher seen in this room").
 - **Stretch:** send one snapshot to the LLM through `AIGatewayHelpers` for a short written
-  hazard summary in the Room Check screen. Text only, no voice coach.
+  hazard summary in the Room Check screen. Text only, no voice coach. Give the LLM the room as
+  structured data too: A5's `get_scene_candidates` already turns MRUK anchors into IDs,
+  distances, positions relative to the user and nearby-object relations, so extend it with
+  `RealObjectRegistry` detections.
+- **Final cut (Dec 23):** fire extinguisher class only, detected during Room Check. The rest of
+  the class list is future work.
 
 **Builds on:** `A4CameraFrameProvider.cs` (on `assignment/a4`), `AIGatewayHelpers.cs`,
 `Assets/Script/Drill/RoomGeometry.cs`, `Assets/Script/Drill/FireExtinguisher.cs`,
@@ -237,13 +340,16 @@ contract.
 
 **Scope: scenarios**
 - **`KitchenGreaseFireScenario`**: a pan fire. Using water makes it worse; the right move is
-  the lid or the fire blanket, then leave.
+  the lid or the fire blanket, then leave. The pan sits on a real table or counter using
+  `RoomNav`'s tabletop pose.
 - **`SmokeCorridorScenario`**: heavy smoke from the start. Stay low, feel your way along the
   wall, and count the doors.
 - **`BlockedExitScenario`**: the nearest exit is blocked, so the user must choose the
   secondary route.
 - **`AssistPersonScenario`**: a virtual person needs help or must be told to leave. This tests
-  whether the user alerts others.
+  whether the user alerts others. The character can reuse A5's dog: it already walks on the
+  `RoomNav` NavMesh, so "get the pet out" or "lead the person to the door" needs a new
+  follow behaviour, not a new navigation system.
 
 **Scope: equipment**
 - **`FireBlanket`**, **`EmergencyLighting`** (lights that come on as the room darkens),
@@ -258,10 +364,13 @@ contract.
 
 **Builds on:** `Assets/Script/Drill/IDrillScenario.cs`, `Assets/Script/Drill/RoomExitScenario.cs`,
 `Assets/Script/Drill/DrillScorer.cs`, `Assets/Script/Drill/FireHazard.cs`,
-`Assets/Script/Drill/ExitDoor.cs`.
+`Assets/Script/Drill/ExitDoor.cs`, `RoomNav` (phase 1), A5's `Dog.prefab`.
 
 **Done when:** at least 3 scenarios are selectable and playable end to end, each with its own
 scoring rules and tips.
+
+**Final cut (Dec 23):** one new scenario, `AssistPersonScenario` first (it reuses the most
+from A5), so the demo shows a choice of two drills.
 
 **Open questions:** which two scenarios come first? Should the kitchen scenario require a
 kitchen-like room (detected counter or appliance)?
@@ -275,9 +384,10 @@ kitchen-like room (detected counter or appliance)?
 **Scope**
 - **`RoomTracker`**: knows which room the user is in, based on
   [mruk-multiroom.md](mruk-multiroom.md). It handles doorway drift with hysteresis.
-- **`EvacuationRoute`**: a NavMesh built at runtime on the MRUK floors
-  (`com.unity.ai.navigation` is already installed), linked through doors. It computes the primary
-  and secondary routes to the exit.
+- **`EvacuationRoute`**: extends `RoomNav`'s NavMesh (phase 1, from A5) across rooms, linked
+  through doors. It computes the primary and secondary routes to the exit.
+- **Route efficiency score**: compare the path the user walked with the shortest route. This
+  works in a single room as soon as `RoomNav` exists, so it can land before the rest of phase 6.
 - **`RouteGuidance`**: optional floor arrows and exit signs. They are turned off in assessed
   runs and on in practice runs.
 - **Cross-room hazards**: fire in one room and smoke spreading into the next, with a hot door
@@ -285,7 +395,7 @@ kitchen-like room (detected counter or appliance)?
 - Finish the measurement procedure that `mruk-multiroom.md` left pending.
 
 **Builds on:** [mruk-multiroom.md](mruk-multiroom.md), `Assets/Script/MRUK/StartupRoomScan.cs`,
-`Assets/Script/Drill/RoomGeometry.cs`, `Assets/Script/Drill/ExitDoor.cs`.
+`Assets/Script/Drill/RoomGeometry.cs`, `Assets/Script/Drill/ExitDoor.cs`, `RoomNav`.
 
 **Done when:** in a two-room scan, the user starts in room A and the drill ends correctly when
 they leave through the exit in room B.
@@ -308,6 +418,11 @@ time.
 - **`ReportExporter`**: JSON and CSV export, pulled with `adb` or shared from the headset.
 - **Later:** an optional web dashboard for an organisation (it would need a backend, so it is
   decided in the phase doc).
+- **Stretch: ask about your drill.** After the debrief, the user asks questions out loud ("why
+  did I lose points?") and gets a spoken answer. Reuses A5's voice pipeline and tool loop, with
+  one tool that reads the `DrillRecord`.
+- **Final cut (Dec 23):** `DrillRecord` (Devansh) and the CSV/JSON export (Shivank), so the
+  evaluation sessions produce data. The History screen is future work.
 
 **Builds on:** `Assets/Script/Drill/DrillScorer.cs` (`ScoreReport`), `Assets/Script/Drill/DrillLog.cs`,
 `PlayerProfile` (phase 2).
@@ -329,7 +444,10 @@ export file opens in a spreadsheet.
   interview.
 - **Session logging toggle**: a detailed telemetry export per participant (built on phase 7
   records).
-- 5–8 participants, ideally in their own rooms.
+- 5–8 participants, ideally in their own rooms. **Final cut (Dec 23):** at least 3 people who
+  don't know the project (the course minimum), run Dec 20–21 on the feature-freeze build. Samuel
+  runs the pre-brief with the user guide; Shivank runs the task, questionnaires and analysis. The
+  score retuning below is future work unless the data clearly calls for it.
 - Retune `ScenarioSettings` (fire growth, smoke timing) and the `DrillScorer` weights. Then
   record the before and after values with the reasoning.
 
@@ -349,7 +467,12 @@ export file opens in a spreadsheet.
 - **Accessibility and comfort:** reduced flashing, subtitles for audio cues, seated mode and
   colour-safe danger cues.
 - Release build settings, app icon and a store-style description.
-- Final presentation and demo video. Reuse the structure of [v1-presentation.md](v1-presentation.md).
+- Final presentation and demo video (Samuel). Reuse the structure of
+  [v1-presentation.md](v1-presentation.md) and follow the course structure in
+  [Deliverables](#deliverables).
+- **Final cut (Dec 23):** Shivank sources and imports a few real models and sounds (extinguisher,
+  alarm, fire crackle), and lists each one in `docs/acknowledgements.md`. Everything else in this
+  phase is future work.
 
 **Done when:** a release build is installed on a clean headset and the full demo runs end to end.
 
@@ -365,7 +488,7 @@ export file opens in a spreadsheet.
   | `Assets/Script/Vision` | `MRExitReady.Vision` | `CameraFeed`, `ObjectDetector`, `DetectionProjector`, `RealObjectRegistry` |
   | `Assets/Script/Drill` | `MRExitReady.Drill` | manager, scorer, hazards, equipment (as in v1) |
   | `Assets/Script/Scenarios` | `MRExitReady.Scenarios` | `IDrillScenario` implementations, `ScenarioCatalog` |
-  | `Assets/Script/Rooms` | `MRExitReady.Rooms` | `RoomTracker`, `EvacuationRoute`, `RouteGuidance` |
+  | `Assets/Script/Rooms` | `MRExitReady.Rooms` | `RoomNav`, `RoomTracker`, `EvacuationRoute`, `RouteGuidance` |
   | `Assets/Script/Reports` | `MRExitReady.Reports` | `DrillRecord`, `DrillHistory`, `ReportExporter` |
   | `Assets/Script/MRUK`, `Common` | as in v1 | scan, debug and shared UI helpers |
 
@@ -386,7 +509,9 @@ export file opens in a spreadsheet.
 Ideas we discussed that are deliberately *not* in v2. Move one into a phase only by editing this
 doc.
 
-- AI voice coach: a spoken briefing and debrief, built on the A3/A4 talking-cube pipeline.
+- AI voice coach: a spoken briefing and coaching during the drill, built on the A3/A4/A5
+  pipeline. A small piece of it (questions after the debrief) is a phase 7 stretch.
 - Multiplayer or instructor-led drills (an instructor spawns hazards live).
-- A5 content: there is no A5 branch yet. Revisit if one lands.
+- A5's voxel building and table tools: assignment-specific. The navigation, placement and
+  tool-loop parts moved into phases 0, 1, 5, 6 and 7.
 - Building-scale scans beyond what Space Setup supports.

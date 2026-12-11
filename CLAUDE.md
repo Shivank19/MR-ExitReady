@@ -17,6 +17,7 @@ furniture and scores how they get out.
 - `feature/v2`: the v2 integration branch (based on `feature/v1`).
 - `v2/<phase-name>`: one branch per phase, off `feature/v2`, merged back by PR.
 - `feature/v1`: the presented v1 drill. `assignment/a4`: the A4 camera → LLM code.
+  `assignment/a5`: the A5 talking dog (local only; see `docs/reference/a5-talking-dog.md`).
   `main`: the MRUK baseline.
 
 ## Conventions
