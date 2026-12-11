@@ -54,35 +54,41 @@ record of how ready each person is.
 
 ---
 
-## Final project deadline (Dec 23)
+## Final project deadlines (Dec 15 and Dec 23)
 
-v2 is also our course final project. **Everything is due Dec 23, 11:59 pm.** The final
-presentation is in the scheduled session (date: _TBD, fill in_). Ten phases don't fit in 12
-days, so every phase has a **cut** in the [status table](#status):
+v2 is also our course final project, and it has two deadlines:
 
-- **must**: ships for the final, or the demo and report don't hold together.
-- **should**: the headline feature if time allows. Start it, and cut scope rather than slip.
-- **stretch**: only after the must items work on the headset. Otherwise it goes in the report as
+- **Dec 15: demo video and presentation.** The build has to be demo-ready by the evening of
+  **Dec 13** (feature freeze), so Dec 14 is free for recording, editing and rehearsing.
+- **Dec 23, 11:59 pm: technical report, code and evaluation.** Work after Dec 15 goes into the
+  report and the code submission, not the video.
+
+That leaves about two and a half days of build time before the demo, so every phase has a **cut**
+in the [status table](#status):
+
+- **Dec 15 must**: in the demo build by Dec 13, or the video and presentation don't hold together.
+- **Dec 23**: built Dec 16–20, for the report, the evaluation and the code submission.
+- **stretch**: only if everything else is done. Otherwise it goes in the report and video as
   future work.
 
 ### Deliverables
 
-| Deliverable | Points | Owner | What it needs from the build |
-| --- | --- | --- | --- |
-| Technical report (PDF, >1500 words, screenshots) | 12 (incl. 4 for code) | Shivank | Architecture notes and screenshots from Devansh |
-| ↳ Motivation and goal | 2 | Shivank | Reuse [v1-pitch.md](v1-pitch.md) |
-| ↳ Design and implementation write-up | 3 | Shivank, Devansh reviews | Diagrams of `AppFlow`, `RoomNav`, scoring; user experience section from Samuel's user guide |
-| ↳ Code: GitHub repo and README for running it | 4 | Devansh | Clean `main` and README |
-| ↳ Reflection: work split (plan vs. actual) | 0.5 | Shivank | This doc's status table and owners are the record |
-| ↳ Reflection: evaluation (≥3 people new to the project) | 1.5 | Shivank | A stable build by Dec 19 |
-| ↳ Acknowledgements and citations | 1 | Samuel | Asset/model/code list (see below) |
-| Demo video | 8 | Samuel | Devansh records headset footage |
-| ↳ Working demo and use cases | 4 | Samuel | Feature freeze build |
-| ↳ Failure cases and limitations | 2 | Samuel | Devansh lists known failures (e.g. room-load refusal, no occlusion) |
-| ↳ Narrative: voice-over and annotations | 2 | Samuel | — |
-| Presentation slides (pass/fail; required) | — | Samuel | Title, updates since FP2, demo, reflection, acknowledgements |
-| Presentation run-sheet and rehearsal | — | Samuel | Who says what, timings (2 / 5 / 3 min), hand-offs |
-| Live demo in the presentation (bonus) | +1 | Devansh | A known-good room and a fallback video |
+| Deliverable | Points | Due | Owner | What it needs from the build |
+| --- | --- | --- | --- | --- |
+| Technical report (PDF, >1500 words, screenshots) | 12 (incl. 4 for code) | Dec 23 | Shivank | Architecture notes and screenshots from Devansh |
+| ↳ Motivation and goal | 2 | Dec 23 | Shivank | Reuse [v1-pitch.md](v1-pitch.md) |
+| ↳ Design and implementation write-up | 3 | Dec 23 | Shivank, Devansh reviews | Diagrams of `AppFlow`, `RoomNav`, scoring; user experience section from Samuel's user guide |
+| ↳ Code: GitHub repo and README for running it | 4 | Dec 23 | Devansh | Clean `main` and README |
+| ↳ Reflection: work split (plan vs. actual) | 0.5 | Dec 23 | Shivank | This doc's status table and owners are the record |
+| ↳ Reflection: evaluation (≥3 people new to the project) | 1.5 | Dec 23 | Shivank | The Dec 13 demo build, or a later one if it's stable |
+| ↳ Acknowledgements and citations | 1 | Dec 23 | Samuel | Asset/model/code list (see below) |
+| Demo video | 8 | **Dec 15** | Samuel | Devansh records headset footage |
+| ↳ Working demo and use cases | 4 | **Dec 15** | Samuel | Dec 13 demo build |
+| ↳ Failure cases and limitations | 2 | **Dec 15** | Samuel | Devansh lists known failures (e.g. room-load refusal, no occlusion) |
+| ↳ Narrative: voice-over and annotations | 2 | **Dec 15** | Samuel | — |
+| Presentation slides (pass/fail; required) | — | **Dec 15** | Samuel | Title, updates since FP2, demo, reflection, acknowledgements |
+| Presentation run-sheet and rehearsal | — | **Dec 15** | Samuel | Who says what, timings (2 / 5 / 3 min), hand-offs |
+| Live demo in the presentation (bonus) | +1 | **Dec 15** | Devansh | A known-good room and a fallback video |
 
 **Running acknowledgements list:** anyone who adds an asset, model, dataset, package, tutorial
 or code snippet adds a line to `docs/acknowledgements.md` the same day. Samuel owns the file and
@@ -111,14 +117,23 @@ side. Samuel leads the presentation, the video and the user-facing guides.
 
 ### Schedule
 
+**Sprint to Dec 15 (video and presentation)**
+
 | Dates | Devansh | Shivank | Samuel |
 | --- | --- | --- | --- |
-| Dec 11–13 | Phase 0; start Phase 1 and `RoomNav` | Report outline; evaluation protocol and questionnaires | FP2 updates list; slide skeleton; video storyboard |
-| Dec 14–17 | Phase 1 done; Phase 2 `AppFlow` and menus | Pilot evaluation on the v1 drill (1 person); asset sourcing and import; motivation text | User guide draft; scenario briefing and tip text; acknowledgements list |
-| Dec 17–19 | Phase 5 scenario; Phase 3 minimal detection. **Feature freeze Dec 19** | `DrillRecord` export; implementation section from Devansh's notes | Participant pre-brief script; voice-over draft; record B-roll with Devansh |
-| Dec 20–21 | Bug fixes only; record final headset footage; list failure cases | Run ≥3 evaluation sessions (Samuel pre-briefs); write up results | Edit the video; slides near final; presentation run-sheet |
-| Dec 22 | Report review; README; live-demo rehearsal | Final report PDF | Final video and slides; full rehearsal with the team |
-| Dec 23 | Check the repo link | **Submit all four links** | Check that the instructor and TAs can open each link |
+| Dec 11–12 | Phase 0 (keys out of tracked files, A5 code in); Phase 1 real-room load or labelled fallback; `RoomNav` placement | Report outline; evaluation protocol; find a few models and sounds | FP2 updates list; slide skeleton; video storyboard and script; user guide draft |
+| Dec 13 | `AssistPersonScenario` (the dog follows you out); a simple two-drill select panel. **Feature freeze in the evening** | Import assets by noon if ready (otherwise skip); pilot test with 1 person, note what breaks | Voice-over draft; scenario briefing text; acknowledgements list |
+| Dec 14 | Record headset footage, including failure cases; set up the live demo in a known-good room | Film third-person footage of someone playing; write the reflection points for the slides | Edit the video; finish the slides; presentation run-sheet; full team rehearsal in the evening |
+| Dec 15 | **Live demo**; fallback: the video | Present own section | **Video and slides done; present** |
+
+**After the presentation, to Dec 23 (report, code, evaluation)**
+
+| Dates | Devansh | Shivank | Samuel |
+| --- | --- | --- | --- |
+| Dec 16–18 | Phase 7 `DrillRecord`; Phase 3 extinguisher detection (if feasible); fixes from presentation feedback | Run ≥3 evaluation sessions (Samuel pre-briefs); `DrillRecord` export | Participant pre-briefs; user-experience section for the report; acknowledgements section |
+| Dec 19–21 | Code cleanup; README; architecture notes and screenshots for the report | Write the report; evaluation results | Review the report for readability; captions and figures |
+| Dec 22 | Technical review of the report | Final report PDF | Check every link opens |
+| Dec 23 | Check the repo link | **Submit all four links** (video and slides from Dec 15) | Check that the instructor and TAs can open each link |
 
 ---
 
@@ -137,18 +152,18 @@ side. Samuel leads the presentation, the video and the user-facing guides.
 
 ### Status
 
-| # | Phase | Owner | Cut (Dec 23) | State | Phase doc |
+| # | Phase | Owner | Cut | State | Phase doc |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Groundwork | Devansh | must | not started | — |
-| 1 | Solid Ground (+ `RoomNav`) | Devansh | must | not started | — |
-| 2 | Front Door | Devansh | must (light: Home → Select → Drill → Debrief) | not started | — |
-| 3 | Eyes | Devansh | should (extinguisher only) | not started | — |
+| 0 | Groundwork | Devansh | Dec 15 must (keys out, A5 in; scene split can wait) | not started | — |
+| 1 | Solid Ground (+ `RoomNav`) | Devansh | Dec 15 must (real room or labelled fallback) | not started | — |
+| 2 | Front Door | Devansh | Dec 15: two-drill select panel only; rest Dec 23 | not started | — |
+| 3 | Eyes | Devansh | Dec 23, if feasible (extinguisher only) | not started | — |
 | 4 | Hidden Fire | Devansh | stretch | not started | — |
-| 5 | New Drills | Devansh | must (1 new scenario) | not started | — |
+| 5 | New Drills | Devansh | Dec 15 must (`AssistPersonScenario`) | not started | — |
 | 6 | Many Rooms | Devansh | stretch | not started | — |
-| 7 | Debrief+ | Devansh (`DrillRecord`), Shivank (export) | should (record and export only) | not started | — |
-| 8 | Field Test | Shivank | must (≥3 people) | not started | — |
-| 9 | Real Props | Shivank (sourcing and import), Devansh (swap-in) | stretch | not started | — |
+| 7 | Debrief+ | Devansh (`DrillRecord`), Shivank (export) | Dec 23 (record and export only) | not started | — |
+| 8 | Field Test | Shivank | Dec 23 (≥3 people; 1 pilot by Dec 13) | not started | — |
+| 9 | Real Props | Shivank (sourcing and import), Devansh (swap-in) | stretch (a few assets by Dec 13 if ready) | not started | — |
 
 **Order rationale:** first make the drill work in the *real* room (1), then build the shell that
 everything else plugs into (2). Then add the headline new capability, detection (3), followed by
@@ -236,7 +251,7 @@ fallback, placement looks right in 3 rooms, and `RoomNav` returns a path from th
 exit door.
 
 **Open questions:** if the refusal turns out to be device- or account-specific, do we document a
-workaround and move on? For the final (Dec 23), a labelled sample-room fallback is acceptable
+workaround and move on? For the Dec 15 demo, a labelled sample-room fallback is acceptable
 if the real room still won't load; it then goes in the video's limitations segment.
 
 ---
@@ -296,7 +311,7 @@ hazards with object detection on passthrough camera frames, and the drill uses w
   structured data too: A5's `get_scene_candidates` already turns MRUK anchors into IDs,
   distances, positions relative to the user and nearby-object relations, so extend it with
   `RealObjectRegistry` detections.
-- **Final cut (Dec 23):** fire extinguisher class only, detected during Room Check. The rest of
+- **Final cut (Dec 23, after the demo):** fire extinguisher class only, detected during Room Check. The rest of
   the class list is future work.
 
 **Builds on:** `A4CameraFrameProvider.cs` (on `assignment/a4`), `AIGatewayHelpers.cs`,
@@ -369,8 +384,9 @@ contract.
 **Done when:** at least 3 scenarios are selectable and playable end to end, each with its own
 scoring rules and tips.
 
-**Final cut (Dec 23):** one new scenario, `AssistPersonScenario` first (it reuses the most
-from A5), so the demo shows a choice of two drills.
+**Final cut (Dec 15 demo):** one new scenario, `AssistPersonScenario` (it reuses the most
+from A5), so the demo shows a choice of two drills. A minimal version is fine: the dog stands
+in the room and follows the user once they call or reach it.
 
 **Open questions:** which two scenarios come first? Should the kitchen scenario require a
 kitchen-like room (detected counter or appliance)?
@@ -445,7 +461,7 @@ export file opens in a spreadsheet.
 - **Session logging toggle**: a detailed telemetry export per participant (built on phase 7
   records).
 - 5–8 participants, ideally in their own rooms. **Final cut (Dec 23):** at least 3 people who
-  don't know the project (the course minimum), run Dec 20–21 on the feature-freeze build. Samuel
+  don't know the project (the course minimum), run Dec 16–18 on the demo build (one pilot by Dec 13). Samuel
   runs the pre-brief with the user guide; Shivank runs the task, questionnaires and analysis. The
   score retuning below is future work unless the data clearly calls for it.
 - Retune `ScenarioSettings` (fire growth, smoke timing) and the `DrillScorer` weights. Then
@@ -470,7 +486,7 @@ export file opens in a spreadsheet.
 - Final presentation and demo video (Samuel). Reuse the structure of
   [v1-presentation.md](v1-presentation.md) and follow the course structure in
   [Deliverables](#deliverables).
-- **Final cut (Dec 23):** Shivank sources and imports a few real models and sounds (extinguisher,
+- **Final cut:** only if ready by noon Dec 13 for the demo; otherwise after Dec 15. Shivank sources and imports a few real models and sounds (extinguisher,
   alarm, fire crackle), and lists each one in `docs/acknowledgements.md`. Everything else in this
   phase is future work.
 
