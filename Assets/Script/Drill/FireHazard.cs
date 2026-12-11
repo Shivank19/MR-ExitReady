@@ -65,7 +65,7 @@ namespace MRExitReady.Drill
         /// <summary>Called by the extinguisher every frame its spray hits the fire.</summary>
         public void ApplyExtinguisher(float amount)
         {
-            if (IsOut)
+            if (IsOut || !isActiveAndEnabled)
             {
                 return;
             }

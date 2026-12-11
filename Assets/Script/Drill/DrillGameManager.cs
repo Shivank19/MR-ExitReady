@@ -21,7 +21,8 @@ namespace MRExitReady.Drill
         {
             WaitingForScan,
             Briefing,
-            Countdown,
+            Armed,
+            Calm,
             Active,
             Ending,
             Debrief,
@@ -36,7 +37,11 @@ namespace MRExitReady.Drill
         [Tooltip("Seconds the user has to get out.")]
         [SerializeField] private float timeLimit = 90f;
 
-        [SerializeField] private float countdownSeconds = 3f;
+        [Tooltip("Seconds the 'Drill armed' message stays up after start is pressed.")]
+        [SerializeField] private float armedSeconds = 3f;
+
+        [Tooltip("Random wait (min, max seconds) after that before the fire breaks out.")]
+        [SerializeField] private Vector2 ignitionDelay = new(5f, 15f);
 
         [Tooltip("Real-time seconds of the slow-motion beat between the end of the drill and the debrief.")]
         [SerializeField] private float endingSeconds = 2f;
@@ -56,6 +61,8 @@ namespace MRExitReady.Drill
         private int _selected;
         private IDrillScenario _preview = ScenarioCatalog.All[0].Create();
         private RoomNav _nav;
+        private float _calmSeconds;
+        private bool _showDetails;
         private IDrillScenario _scenario;
         private StartupRoomScan _scanner;
         private DrillScorer _scorer;
@@ -124,7 +131,8 @@ namespace MRExitReady.Drill
             {
                 case Phase.WaitingForScan: UpdateWaitingForScan(); break;
                 case Phase.Briefing: UpdateBriefing(); break;
-                case Phase.Countdown: UpdateCountdown(); break;
+                case Phase.Armed: UpdateArmed(); break;
+                case Phase.Calm: UpdateCalm(); break;
                 case Phase.Active: UpdateActive(); break;
                 case Phase.Ending: UpdateEnding(); break;
                 case Phase.Debrief: UpdateDebrief(); break;
@@ -181,7 +189,7 @@ namespace MRExitReady.Drill
             {
                 if (TrySetUpScenario())
                 {
-                    Enter(Phase.Countdown);
+                    Enter(Phase.Armed);
                     return;
                 }
             }
@@ -201,17 +209,30 @@ namespace MRExitReady.Drill
             _hud.ShowBriefing(_preview.Title, briefing, _setupError, selector);
         }
 
-        private void UpdateCountdown()
+        private void UpdateArmed()
         {
-            var left = countdownSeconds - PhaseTime;
-            if (left <= 0f)
+            _hud.ShowArmed();
+            if (PhaseTime >= armedSeconds)
             {
-                _scorer.Begin();
-                Enter(Phase.Active);
-                return;
+                var min = Mathf.Max(0f, Mathf.Min(ignitionDelay.x, ignitionDelay.y));
+                var max = Mathf.Max(ignitionDelay.x, ignitionDelay.y);
+                _calmSeconds = Random.Range(min, max);
+                DrillLog.Info($"Fire breaks out in {_calmSeconds:F1}s.");
+                Enter(Phase.Calm);
             }
+        }
 
-            _hud.ShowCountdown(Mathf.CeilToInt(left));
+        /// <summary>Nothing on screen until the fire breaks out; then the clock and the score start.</summary>
+        private void UpdateCalm()
+        {
+            _hud.ShowNothing();
+            if (PhaseTime >= _calmSeconds)
+            {
+                _scenario.Ignite();
+                _scorer.Begin();
+                _showDetails = false;
+                Enter(Phase.Active);
+            }
         }
 
         private void UpdateActive()
@@ -238,7 +259,13 @@ namespace MRExitReady.Drill
                 return;
             }
 
-            _hud.ShowActive(_scenario.Title, remaining, _scenario.Instruction, _scenario.Warning, _scenario.Objectives);
+            if (OVRInput.GetDown(OVRInput.RawButton.B | OVRInput.RawButton.Y))
+            {
+                _showDetails = !_showDetails;
+            }
+
+            _hud.ShowActive(_scenario.Title, remaining, _scenario.Instruction, _scenario.Warning, _scenario.Objectives,
+                _showDetails);
         }
 
         /// <summary>A short slow-motion beat with the outcome in big letters, then the debrief.</summary>
@@ -277,7 +304,7 @@ namespace MRExitReady.Drill
                 _scenario = null;
                 if (TrySetUpScenario())
                 {
-                    Enter(Phase.Countdown);
+                    Enter(Phase.Armed);
                 }
                 else
                 {

@@ -31,6 +31,7 @@ namespace MRExitReady.Drill
         private readonly HeadFollowPanel _front;
         private readonly HeadFollowPanel _debrief;
         private readonly HeadFollowPanel _warning;
+        private readonly HeadFollowPanel _timer;
         private readonly WristPanel _wrist;
         private readonly StringBuilder _sb = new();
 
@@ -62,6 +63,15 @@ namespace MRExitReady.Drill
             };
             _warning.Text.alignment = TMPro.TextAlignmentOptions.Center;
 
+            // Small timer chip low in the view during the drill; it stays put until you turn away.
+            _timer = new HeadFollowPanel(Child(root, "TimerChip"), new Vector2(230f, 78f), 22f, Calm, wrap: true)
+            {
+                Distance = 0.9f,
+                VerticalOffset = -0.42f,
+                DeadZoneAngle = 35f,
+                FollowSpeed = 2f,
+            };
+
             _wrist = new WristPanel(root, Calm);
             Show(front: true);
         }
@@ -73,12 +83,14 @@ namespace MRExitReady.Drill
             return t;
         }
 
-        private void Show(bool front = false, bool debrief = false, bool wrist = false, bool warning = false)
+        private void Show(bool front = false, bool debrief = false, bool wrist = false, bool warning = false,
+            bool timer = false)
         {
             _front.Visible = front;
             _debrief.Visible = debrief;
             _wrist.Visible = wrist;
             _warning.Visible = warning;
+            _timer.Visible = timer;
         }
 
         /// <summary>Call once per frame.</summary>
@@ -87,6 +99,7 @@ namespace MRExitReady.Drill
             _front.Follow();
             _debrief.Follow();
             _warning.Follow();
+            _timer.Follow();
             if (_wrist.Visible)
             {
                 _wrist.Follow();
@@ -137,38 +150,51 @@ namespace MRExitReady.Drill
                 _sb.AppendLine($"<color={Red}>{error}</color>");
             }
 
-            _sb.Append($"<color={Green}><b>Press A to start</b></color>");
+            _sb.Append($"<color={Green}><b>Press A to start</b></color>\n" +
+                       $"<size=75%><color={Grey}>The fire breaks out a few seconds later, without warning.</color></size>");
             _front.Text.text = _sb.ToString();
         }
 
-        public void ShowCountdown(int seconds)
+        /// <summary>After start is pressed: tells the user to carry on until the fire breaks out.</summary>
+        public void ShowArmed()
         {
             Show(front: true);
             _front.SetBackground(Calm);
-            _front.Text.text = $"\n<align=center><size=300%><b>{seconds}</b></size>\n\nGet ready...\n\n" +
-                               $"<size=80%><color={Yellow}>Your timer and tasks are on your\n<b>left wrist</b>. " +
-                               "Glance down to check them.</color></size></align>";
+            _front.Text.text = "\n<align=center><size=170%><b>Drill armed</b></size>\n\n" +
+                               "Carry on as normal.\nA fire will break out in this room\nwithout warning.\n\n" +
+                               $"<size=80%><color={Grey}>During the drill, press <b>B</b> or <b>Y</b>\n" +
+                               "to show or hide your tasks.</color></size></align>";
         }
 
+        /// <summary>Nothing on screen: the calm before the fire.</summary>
+        public void ShowNothing() => Show();
+
+        /// <param name="details">
+        /// False: only a small timer low in the view (plus a one-line warning when there is one).
+        /// True: also the instruction and the task list, on the left wrist (or in front if the
+        /// left controller isn't tracked).
+        /// </param>
         public void ShowActive(string title, float remaining, string instruction, string warning,
-            IReadOnlyList<Objective> objectives)
+            IReadOnlyList<Objective> objectives, bool details)
         {
             var urgent = remaining < 15f;
-
-            // Prefer the wrist; if the left controller isn't tracked, use the front panel.
-            var onWrist = WristPanel.Available;
             var hasWarning = !string.IsNullOrEmpty(warning);
-            Show(front: !onWrist, wrist: onWrist, warning: onWrist && hasWarning);
+            var onWrist = details && WristPanel.Available;
+            Show(front: details && !onWrist, wrist: onWrist, timer: true);
 
-            _sb.Clear();
-            var clock = Clock(remaining);
-            _sb.AppendLine($"<size=190%><b><color={(urgent ? Red : "#ffffff")}>{clock}</color></b></size>");
-            _sb.AppendLine($"<color={Yellow}><b>{instruction}</b></color>");
-            if (!onWrist && hasWarning)
+            // Timer chip: always there, small, below the line of sight.
+            _timer.SetBackground(urgent || hasWarning ? Alert : Calm);
+            _timer.Text.text = $"<align=center><size=150%><b><color={(urgent ? Red : "#ffffff")}>{Clock(remaining)}</color></b></size>" +
+                               (hasWarning ? $"\n<size=70%><color=#ffd0c0><b>{warning}</b></color></size>" : "") +
+                               "</align>";
+
+            if (!details)
             {
-                _sb.AppendLine($"<color={Red}><b>{warning}</b></color>");
+                return;
             }
 
+            _sb.Clear();
+            _sb.AppendLine($"<color={Yellow}><b>{instruction}</b></color>");
             _sb.Append("<size=85%>");
             foreach (var o in objectives)
             {
@@ -178,16 +204,12 @@ namespace MRExitReady.Drill
                 _sb.AppendLine($"{mark} {o.Label}");
             }
 
-            _sb.Append("</size>");
+            _sb.Append($"</size><size=70%><color={Grey}>B/Y: hide</color></size>");
 
             if (onWrist)
             {
                 _wrist.SetBackground(urgent ? Alert : Calm);
                 _wrist.Text.text = _sb.ToString();
-                if (hasWarning)
-                {
-                    _warning.Text.text = $"<b>{warning}</b>";
-                }
             }
             else
             {

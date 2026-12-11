@@ -15,9 +15,9 @@ namespace MRExitReady.Scenarios
         public override string Title => "Smoke-filled room";
 
         public override string Briefing =>
-            "<b>The fire started a while ago.</b> Smoke is already filling\n" +
-            "the room and will be below head height in seconds.\n" +
-            "The fire is too big to fight. Get low and get out.\n\n" +
+            "<b>A fire will break out that has been smouldering unseen.</b>\n" +
+            "When it does, smoke fills the room and is below head\n" +
+            "height in seconds. It's too big to fight. Get low and get out.\n\n" +
             "<b>Trigger</b>  pull the fire alarm\n" +
             "<b>Grip</b>      open a door\n" +
             "<b>Check a door</b>  hold a controller on it for a second\n\n" +

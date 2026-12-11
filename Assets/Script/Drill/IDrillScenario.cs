@@ -65,8 +65,14 @@ namespace MRExitReady.Drill
         /// <summary>Rich text shown before the drill starts.</summary>
         string Briefing { get; }
 
-        /// <summary>Lays out the scenario. Returns false with a reason if the room can't host it.</summary>
+        /// <summary>
+        /// Lays out the scenario, dormant: nothing is visible or interactive until
+        /// <see cref="Ignite"/>. Returns false with a reason if the room can't host it.
+        /// </summary>
         bool Setup(DrillContext context, out string error);
+
+        /// <summary>The fire breaks out: hazards and props appear and start. Called once, after Setup.</summary>
+        void Ignite();
 
         void Tick(float elapsed, float remaining);
 

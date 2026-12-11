@@ -57,6 +57,9 @@ namespace MRExitReady.Drill
         private float _floorY;
         private float _standingHeight;
         private bool _wasInSmoke;
+        private bool _ignited;
+        private readonly List<ParticleSystem> _dormantParticles = new();
+        private readonly List<AudioSource> _dormantAudio = new();
 
         public RoomExitScenario()
         {
@@ -246,8 +249,69 @@ namespace MRExitReady.Drill
 
             DrillLog.Info($"Scenario ready: {exits.Count} exit(s), hot = {(hotIndex >= 0 ? exits[hotIndex].name : "none")}, " +
                           $"safe = {safe.name}, fire on {fireOn}, floor {floorY:F2} m, ceiling {ceilingY:F2} m.");
+            GoDormant();
             error = null;
             return true;
+        }
+
+        /// <summary>
+        /// Hides everything until the fire breaks out, so nothing gives away where it will start
+        /// and nothing can be pulled, opened or scored early. Remembers what was playing.
+        /// </summary>
+        private void GoDormant()
+        {
+            foreach (var ps in _root.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                if (ps.isPlaying)
+                {
+                    _dormantParticles.Add(ps);
+                }
+            }
+
+            foreach (var source in _root.GetComponentsInChildren<AudioSource>(true))
+            {
+                if (source.isPlaying)
+                {
+                    _dormantAudio.Add(source);
+                }
+            }
+
+            _root.gameObject.SetActive(false);
+        }
+
+        public void Ignite()
+        {
+            if (_ignited || _root == null)
+            {
+                return;
+            }
+
+            _ignited = true;
+            _root.gameObject.SetActive(true);
+            foreach (var ps in _dormantParticles)
+            {
+                if (ps != null)
+                {
+                    ps.Play();
+                }
+            }
+
+            foreach (var source in _dormantAudio)
+            {
+                if (source != null)
+                {
+                    source.Play();
+                }
+            }
+
+            // Measure from where the user is when the fire starts, not when they pressed start.
+            if (HeadLocator.Head != null)
+            {
+                _startHead = HeadLocator.Head.position;
+                _standingHeight = Mathf.Clamp(_startHead.y - _floorY, 1.2f, 2.1f);
+            }
+
+            DrillLog.Info("Fire broke out.");
         }
 
         public void Tick(float elapsed, float remaining)
