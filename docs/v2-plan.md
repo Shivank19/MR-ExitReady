@@ -160,7 +160,7 @@ side. Samuel leads the presentation, the video and the user-facing guides.
 | 2 | Front Door | Devansh | Dec 15: two-drill select panel only; rest Dec 23 | in progress: drill select built | — |
 | 3 | Eyes | Devansh | Dec 23, if feasible (extinguisher only) | not started | — |
 | 4 | Hidden Fire | Devansh | stretch | not started | — |
-| 5 | New Drills | Devansh | Dec 15 must (`SmokeFilledRoomScenario`) | in progress: built, needs headset test | — |
+| 5 | New Drills | Devansh | Dec 15 must (`SmokeFilledRoomScenario`) | in progress: smoke-filled room tested; small fire, trapped, multi-room built, need headset test | — |
 | 6 | Many Rooms | Devansh | stretch | not started | — |
 | 7 | Debrief+ | Devansh (`DrillRecord`), Shivank (export) | Dec 23 (record and export only) | not started | — |
 | 8 | Field Test | Shivank | Dec 23 (≥3 people; 1 pilot by Dec 13) | not started | — |
@@ -390,6 +390,20 @@ big to fight and the smoke banks down below head height in about 10 seconds, so 
 crouch the whole way out. It's a subclass of `RoomExitScenario` (hooks: `AdjustSettings`,
 `OnTick`), listed in `ScenarioCatalog` (`Assets/Script/Scenarios`), and picked with the thumbstick
 on the briefing panel.
+
+**Added Dec 11 (pending headset test):** three more drills, all in `ScenarioCatalog`:
+- **`SmallFireScenario`** ("Small fire: fight or flee"): the fire starts small and grows slowly.
+  Putting it out is a pass (`DrillOutcome.PutOut`) and so is leaving. Spraying with the exit in
+  front of you costs a debrief line.
+- **`TrappedScenario`** ("Trapped: the door is hot"): every door is hot and the fire is outside the
+  room. Block the door gap with a towel, call 911 on a phone (hold it to your ear), and signal at a
+  real or drawn window, then wait. Rescue gives `DrillOutcome.Rescued`; opening a hot door fails.
+- **`EvacuateScenario`** ("Multi-room evacuation"): needs two or more scanned rooms joined by a
+  door. The user's nearest way out is blocked, so they go through the next room(s) to an EXIT sign.
+  Internal doors are propped open, the door to a fire room is hot, and each room has its own smoke.
+- Shared pieces: `Grabbable` (pick up with grip), `ExitDoor.Seal`, `SmokeLayer.Rate`, and the
+  `DrillScorer` additions `Finish`/`AddLine`/`TimeoutLabel`. `RoomExitScenario` gained the
+  `OnFireOut` and `OnFreeze` hooks.
 
 **Open questions:** which two scenarios come first? Should the kitchen scenario require a
 kitchen-like room (detected counter or appliance)?

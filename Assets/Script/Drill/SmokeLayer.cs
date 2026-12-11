@@ -27,6 +27,11 @@ namespace MRExitReady.Drill
         /// <summary>True once the layer is low enough that a standing adult is in it.</summary>
         public bool IsLow => BottomY - _floorY < 1.5f;
 
+        /// <summary>
+        /// How fast the smoke banks down, 1 = as set up. Sealing the door gap slows it, for example.
+        /// </summary>
+        public float Rate { get; set; } = 1f;
+
         private float _floorY;
         private float _ceilingY;
         private float _minHeightAboveFloor;
@@ -113,7 +118,7 @@ namespace MRExitReady.Drill
 
         private void Update()
         {
-            _elapsed += Time.deltaTime;
+            _elapsed += Time.deltaTime * Mathf.Max(0f, Rate);
             var target = _floorY + _minHeightAboveFloor;
             var t = Mathf.Clamp01(_elapsed / _descendSeconds);
             // Ease out: smoke fills quickly at first, then slows as it banks down.
@@ -125,7 +130,9 @@ namespace MRExitReady.Drill
             UpdateFringe(thickness);
 
             var head = HeadLocator.Head;
-            HeadInSmoke = head != null && HeadLocator.HasTrackedHead && head.position.y > BottomY;
+            // Only counts inside this layer's room footprint (other rooms have their own layer).
+            HeadInSmoke = head != null && HeadLocator.HasTrackedHead && head.position.y > BottomY &&
+                          InFootprint(head.position);
             UpdateTint(HeadInSmoke ? head.position.y - BottomY : -1f);
         }
 
@@ -292,6 +299,10 @@ namespace MRExitReady.Drill
             var emission = _fringe.emission;
             emission.rateOverTime = thickness < 0.15f ? 0f : Mathf.Clamp(area * 1.1f, 4f, 26f);
         }
+
+        private bool InFootprint(Vector3 p) =>
+            p.x >= _roomBounds.min.x - 0.1f && p.x <= _roomBounds.max.x + 0.1f &&
+            p.z >= _roomBounds.min.z - 0.1f && p.z <= _roomBounds.max.z + 0.1f;
 
         private static void SetAlpha(Material material, Color color, float alpha)
         {

@@ -36,7 +36,7 @@ namespace MRExitReady.Drill
         public string Instruction { get; protected set; } = "";
         public string Warning { get; protected set; }
         public IReadOnlyList<Objective> Objectives => _objectives;
-        public bool IsFinished { get; private set; }
+        public bool IsFinished { get; protected set; }
 
         private readonly List<Objective> _objectives = new();
         private readonly Objective _alarmObjective = new("Raise the alarm");
@@ -73,6 +73,14 @@ namespace MRExitReady.Drill
         protected DrillContext Context => _ctx;
 
         protected SmokeLayer Smoke => _smoke;
+        protected FireExtinguisher Extinguisher => _extinguisher;
+        protected IReadOnlyList<ExitDoor> Doors => _doors;
+        protected List<Objective> ObjectiveList => _objectives;
+
+        /// <summary>Called when the fire has been put out (after the scorer is told).</summary>
+        protected virtual void OnFireOut()
+        {
+        }
         protected FireAlarmStation Alarm => _alarm;
         protected FireHazard Fire => _fire;
 
@@ -81,6 +89,11 @@ namespace MRExitReady.Drill
 
         /// <summary>Called at the end of every <see cref="Tick"/>, after Instruction and Warning are set.</summary>
         protected virtual void OnTick(float elapsed, float remaining)
+        {
+        }
+
+        /// <summary>Called at the end of <see cref="Freeze"/>, before the report is built: add debrief lines here.</summary>
+        protected virtual void OnFreeze()
         {
         }
 
@@ -203,7 +216,11 @@ namespace MRExitReady.Drill
 
             _fire = FireHazard.Create(_root, context.Assets, firePosition, fireRadius,
                 settings.fireStartIntensity, settings.fireGrowthPerSecond);
-            _fire.Extinguished += () => context.Scorer.FireExtinguished(_fire.IntensityAtFirstSpray);
+            _fire.Extinguished += () =>
+            {
+                context.Scorer.FireExtinguished(_fire.IntensityAtFirstSpray);
+                OnFireOut();
+            };
             _heat = HeatCues.Create(_root, context.Assets, _fire);
 
             // ── Doors ──────────────────────────────────────────────────────────
@@ -425,6 +442,7 @@ namespace MRExitReady.Drill
             }
 
             ControllerInput.StopAll();
+            OnFreeze();
         }
 
         public void Teardown()
@@ -530,7 +548,7 @@ namespace MRExitReady.Drill
         /// margin) and clear of doors and windows. A naive "next to the door" spot can fall off
         /// the end of a short wall and end up hidden inside the neighbouring one.
         /// </summary>
-        private static (Vector3 position, Vector3 normal, string wall) AlarmSpot(MRUKRoom room,
+        internal static (Vector3 position, Vector3 normal, string wall) AlarmSpot(MRUKRoom room,
             List<(string name, Vector3 center, Vector3 normal, float width, float height, bool isVirtual)> exits,
             Vector3 safeCenter, Vector3 safeNormal, float safeWidth, float floorY)
         {
@@ -633,7 +651,7 @@ namespace MRExitReady.Drill
             return false;
         }
 
-        private static MRUKAnchor FarthestWall(MRUKRoom room, Vector3 from)
+        internal static MRUKAnchor FarthestWall(MRUKRoom room, Vector3 from)
         {
             MRUKAnchor best = null;
             var bestDistance = -1f;

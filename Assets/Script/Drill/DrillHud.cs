@@ -225,6 +225,8 @@ namespace MRExitReady.Drill
             var (text, color, bg) = report.Outcome switch
             {
                 DrillOutcome.Escaped => ("YOU GOT OUT", Green, Calm),
+                DrillOutcome.Rescued => ("RESCUED", Green, Calm),
+                DrillOutcome.PutOut => ("FIRE OUT", Green, Calm),
                 DrillOutcome.HotDoor => ("HOT DOOR", Red, Alert),
                 _ => ("TIME'S UP", Red, Alert),
             };
@@ -249,6 +251,8 @@ namespace MRExitReady.Drill
             var headline = report.Outcome switch
             {
                 DrillOutcome.Escaped => "You got out.",
+                DrillOutcome.Rescued => "You stayed safe until help came.",
+                DrillOutcome.PutOut => "You put the fire out.",
                 DrillOutcome.HotDoor => "You opened a door into the fire.",
                 _ => "You didn't get out in time.",
             };
@@ -259,7 +263,7 @@ namespace MRExitReady.Drill
             _sb.AppendLine($"<size=140%><b>{report.Total}</b>/100</size>   {headline}");
             _sb.AppendLine();
 
-            var timeColor = report.Outcome == DrillOutcome.Escaped ? Green : Red;
+            var timeColor = report.Passed ? Green : Red;
             _sb.AppendLine($"<size=80%><color={Grey}>TOTAL TIME</color></size>");
             _sb.AppendLine($"<size=190%><b><color={timeColor}>{Clock(report.Duration)}</color></b></size>" +
                            $"  <color={Grey}>of {Clock(timeLimit)}</color>");

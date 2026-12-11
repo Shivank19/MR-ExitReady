@@ -223,6 +223,39 @@ namespace MRExitReady.Drill
         /// <summary>Stops all interaction (end of drill).</summary>
         public void Lock() => _locked = true;
 
+        /// <summary>True once the gap under the door has been blocked (towel).</summary>
+        public bool Sealed { get; private set; }
+
+        /// <summary>Bottom centre of the door on the room side, where a towel goes.</summary>
+        public Vector3 GapPoint => transform.position - Vector3.up * (_height * 0.5f) + transform.forward * 0.1f;
+
+        /// <summary>Blocks the gap under the door: the smoke seep stops and the firelight dims.</summary>
+        public void Seal()
+        {
+            if (Sealed)
+            {
+                return;
+            }
+
+            Sealed = true;
+            if (_seep != null)
+            {
+                _seep.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+            }
+
+            if (_underGlowLight != null)
+            {
+                _underGlowLight.enabled = false;
+            }
+
+            if (_underGlow != null)
+            {
+                _underGlow = null; // stops the flicker; the quad keeps its last, faint colour
+            }
+
+            _status.text = IsHot && Checked ? "HOT - gap sealed" : "Gap sealed";
+        }
+
         private void Update()
         {
             if (_locked)

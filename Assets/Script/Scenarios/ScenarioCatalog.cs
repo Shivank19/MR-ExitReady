@@ -27,6 +27,9 @@ namespace MRExitReady.Scenarios
         {
             new Entry("Room exit drill", () => new RoomExitScenario()),
             new Entry("Smoke-filled room", () => new SmokeFilledRoomScenario()),
+            new Entry("Small fire: fight or flee", () => new SmallFireScenario()),
+            new Entry("Trapped: the door is hot", () => new TrappedScenario()),
+            new Entry("Multi-room evacuation", () => new EvacuateScenario()),
         };
     }
 }

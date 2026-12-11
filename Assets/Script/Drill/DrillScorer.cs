@@ -81,6 +81,12 @@ namespace MRExitReady.Drill
         Escaped,
         HotDoor,
         TimedOut,
+
+        /// <summary>Couldn't get out (trapped), sheltered safely until firefighters arrived.</summary>
+        Rescued,
+
+        /// <summary>Put out a fire that was small enough to fight.</summary>
+        PutOut,
     }
 
     /// <summary>One row of the debrief.</summary>
@@ -133,6 +139,12 @@ namespace MRExitReady.Drill
         private float _endTime = -1f;
         private bool _pickedUpExtinguisher;
         private float? _shortestRoute;
+        private readonly List<ScoreLine> _extraLines = new();
+
+        /// <summary>Debrief line when time runs out (scenarios where leaving isn't the goal change it).</summary>
+        public string TimeoutLabel { get; set; } = "Did not get out in time";
+
+        public string TimeoutTip { get; set; } = "Leaving is the priority. Possessions and firefighting come second.";
 
         // Per-frame tracking.
         private readonly DrillMetrics _m = new();
@@ -353,6 +365,26 @@ namespace MRExitReady.Drill
             DrillLog.Info($"Opened {door} at {_endTime:F1}s -> {(hot ? "HOT DOOR" : "escaped")}.");
         }
 
+        /// <summary>A scenario-specific debrief line (e.g. "Sealed the door gap"), added after the standard ones.</summary>
+        public void AddLine(ScoreLine line) => _extraLines.Add(line);
+
+        /// <summary>
+        /// Ends the drill with a scenario-specific result (<see cref="DrillOutcome.Rescued"/>,
+        /// <see cref="DrillOutcome.PutOut"/>). Ignored if the drill already ended.
+        /// </summary>
+        public void Finish(DrillOutcome outcome, string timelineLabel, bool good = true)
+        {
+            if (Outcome != DrillOutcome.InProgress)
+            {
+                return;
+            }
+
+            _endTime = Now;
+            Outcome = outcome;
+            AddEvent(timelineLabel, good ? EventKind.Good : EventKind.Bad);
+            DrillLog.Info($"Drill finished at {_endTime:F1}s -> {outcome}.");
+        }
+
         /// <summary>Shortest walking distance from the start to the exit used (RoomNav), for the debrief.</summary>
         public void SetShortestRoute(float metres) => _shortestRoute = metres;
 
@@ -373,6 +405,7 @@ namespace MRExitReady.Drill
         {
             var r = new ScoreReport { Outcome = Outcome, Duration = _endTime >= 0f ? _endTime : Now };
             var escaped = Outcome == DrillOutcome.Escaped;
+            var safe = escaped || Outcome == DrillOutcome.Rescued || Outcome == DrillOutcome.PutOut;
 
             // Getting out.
             switch (Outcome)
@@ -384,9 +417,14 @@ namespace MRExitReady.Drill
                     r.Lines.Add(new ScoreLine(false, "Opened a hot door", _w.hotDoorOpened,
                         "A hot door means fire on the other side. Use another exit."));
                     break;
+                case DrillOutcome.Rescued:
+                    r.Lines.Add(new ScoreLine(true, $"Sheltered safely until rescue ({r.Duration:F0}s)", _w.escaped));
+                    break;
+                case DrillOutcome.PutOut:
+                    r.Lines.Add(new ScoreLine(true, $"Put the fire out in {r.Duration:F0}s", _w.escaped));
+                    break;
                 default:
-                    r.Lines.Add(new ScoreLine(false, "Did not get out in time", 0,
-                        "Leaving is the priority. Possessions and firefighting come second."));
+                    r.Lines.Add(new ScoreLine(false, TimeoutLabel, 0, TimeoutTip));
                     break;
             }
 
@@ -403,8 +441,11 @@ namespace MRExitReady.Drill
                     "Pull the alarm on your way out so everyone else gets out too."));
             }
 
-            // Door check.
-            if (_checkedExitDoor || (_checkedAnyDoor && Outcome != DrillOutcome.HotDoor))
+            // Door check (only where doors were part of it: a fire put out in place may never touch one).
+            if (Outcome == DrillOutcome.PutOut && !_checkedAnyDoor)
+            {
+            }
+            else if (_checkedExitDoor || (_checkedAnyDoor && Outcome != DrillOutcome.HotDoor))
             {
                 r.Lines.Add(new ScoreLine(true, "Checked the door before opening it", _w.doorChecked));
             }
@@ -460,6 +501,8 @@ namespace MRExitReady.Drill
                         "Know your way out before you need it: the shortest safe route saves seconds."));
             }
 
+            r.Lines.AddRange(_extraLines);
+
             var total = 0;
             foreach (var line in r.Lines)
             {
@@ -478,8 +521,8 @@ namespace MRExitReady.Drill
             _m.ShortestRoute = _shortestRoute;
             r.Metrics = _m;
             r.Timeline.AddRange(_timeline);
-            r.Passed = escaped;
-            r.Grade = !escaped ? "NOT READY"
+            r.Passed = safe;
+            r.Grade = !safe ? "NOT READY"
                 : r.Total >= 85 ? "EXIT READY"
                 : r.Total >= 65 ? "MOSTLY READY"
                 : "NEEDS PRACTICE";
