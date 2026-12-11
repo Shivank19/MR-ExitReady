@@ -2,6 +2,8 @@
 
 using Meta.XR.MRUtilityKit;
 using MRExitReady.Debugging;
+using MRExitReady.Rooms;
+using MRExitReady.Scenarios;
 using UnityEngine;
 
 namespace MRExitReady.Drill
@@ -51,7 +53,9 @@ namespace MRExitReady.Drill
         private ProceduralAssets _assets;
         private DrillHud _hud;
         private Transform _hudRoot;
-        private readonly IDrillScenario _preview = new RoomExitScenario();
+        private int _selected;
+        private IDrillScenario _preview = ScenarioCatalog.All[0].Create();
+        private RoomNav _nav;
         private IDrillScenario _scenario;
         private StartupRoomScan _scanner;
         private DrillScorer _scorer;
@@ -119,6 +123,7 @@ namespace MRExitReady.Drill
             if (hasRooms && scanDone)
             {
                 EnsureRoomVisuals();
+                EnsureRoomNav();
                 Enter(Phase.Briefing);
                 return;
             }
@@ -145,6 +150,12 @@ namespace MRExitReady.Drill
 
         private void UpdateBriefing()
         {
+            var step = SelectStep();
+            if (step != 0)
+            {
+                Select(_selected + step);
+            }
+
             if (StartPressed())
             {
                 if (TrySetUpScenario())
@@ -158,7 +169,15 @@ namespace MRExitReady.Drill
                 ? _preview.Briefing + "\n\n<color=#ffd166>Your room scan couldn't be loaded, so this drill uses a " +
                   "sample room. Its walls and doors aren't your real ones (R-stick shows them).</color>"
                 : _preview.Briefing;
-            _hud.ShowBriefing(_preview.Title, briefing, _setupError);
+            var selector = ScenarioCatalog.All.Count > 1
+                ? $"DRILL {_selected + 1} OF {ScenarioCatalog.All.Count}   ·   thumbstick left/right to switch"
+                : null;
+            if (StartupRoomScan.UsingFallbackRoom)
+            {
+                selector = (selector != null ? selector + "\n" : "") + "<color=#ffd166>SAMPLE ROOM (your scan didn't load)</color>";
+            }
+
+            _hud.ShowBriefing(_preview.Title, briefing, _setupError, selector);
         }
 
         private void UpdateCountdown()
@@ -219,6 +238,17 @@ namespace MRExitReady.Drill
         {
             _hud.ShowDebrief(_scenario.Title, _report, timeLimit);
 
+            // Thumbstick sideways: back to the briefing to pick another drill.
+            var step = SelectStep();
+            if (PhaseTime > 1f && step != 0)
+            {
+                _scenario.Teardown();
+                _scenario = null;
+                Select(_selected + step);
+                Enter(Phase.Briefing);
+                return;
+            }
+
             // Short guard so the press that ended the drill can't also restart it.
             if (PhaseTime > 1f && StartPressed())
             {
@@ -266,12 +296,54 @@ namespace MRExitReady.Drill
             }
         }
 
+        /// <summary>-1 / +1 when a thumbstick is pushed left / right this frame, else 0.</summary>
+        private static int SelectStep()
+        {
+            if (OVRInput.GetDown(OVRInput.RawButton.LThumbstickRight | OVRInput.RawButton.RThumbstickRight))
+            {
+                return 1;
+            }
+
+            return OVRInput.GetDown(OVRInput.RawButton.LThumbstickLeft | OVRInput.RawButton.RThumbstickLeft) ? -1 : 0;
+        }
+
+        private void Select(int index)
+        {
+            var count = ScenarioCatalog.All.Count;
+            _selected = ((index % count) + count) % count;
+            _preview = ScenarioCatalog.All[_selected].Create();
+            _setupError = null;
+            DrillLog.Info($"Selected drill: {_preview.Title}");
+        }
+
+        /// <summary>Builds the walkable-floor NavMesh for the current room (once per room).</summary>
+        private void EnsureRoomNav()
+        {
+            var room = CurrentRoom();
+            if (_nav != null && _nav.Room == room)
+            {
+                return;
+            }
+
+            if (_nav != null)
+            {
+                Destroy(_nav.gameObject);
+                _nav = null;
+            }
+
+            if (room != null)
+            {
+                _nav = RoomNav.Create(transform, room);
+            }
+        }
+
         private bool TrySetUpScenario()
         {
             var room = CurrentRoom();
+            EnsureRoomNav();
 
             _scorer = new DrillScorer(scoring);
-            _scenario = new RoomExitScenario();
+            _scenario = ScenarioCatalog.All[_selected].Create();
             var context = new DrillContext
             {
                 Root = transform,
@@ -279,6 +351,7 @@ namespace MRExitReady.Drill
                 Scorer = _scorer,
                 Room = room,
                 Settings = scenario,
+                Nav = _nav,
             };
 
             if (_scenario.Setup(context, out _setupError))

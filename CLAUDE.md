@@ -26,11 +26,14 @@ furniture and scores how they get out.
   of the v2 plan for the folder layout).
 - Props and hazards are **built at runtime from code** against the scanned room. Don't add
   hand-placed scene objects that have to match a room.
-- New drills implement `IDrillScenario` (`Assets/Script/Drill/IDrillScenario.cs`) and plug into
-  `DrillGameManager`, `DrillScorer` and the HUD.
+- New drills implement `IDrillScenario` (`Assets/Script/Drill/IDrillScenario.cs`), or subclass
+  `RoomExitScenario` for a variant, and are listed in `ScenarioCatalog`
+  (`Assets/Script/Scenarios`) to become selectable. Use `RoomNav` (`Assets/Script/Rooms`) for
+  floor placement and routes.
 - Log with `TaggedLog` (`Assets/Script/Common/TaggedLog.cs`), one tag per area, for example
   `ExitReady-Drill`. Read logs with `adb logcat -s Unity | grep ExitReady`.
 - **Never put API keys in serialized fields or tracked files.** An earlier key leaked that way.
+  Keys live in the git-ignored `Assets/Resources/AppSecrets.asset` (`MRExitReady.App.AppSecrets`).
 - Don't upgrade Unity or Meta packages outside a dedicated PR. The versions are pinned in the
   README.
 - When a phase starts, write its phase doc, update the status table in `docs/v2-plan.md`, and

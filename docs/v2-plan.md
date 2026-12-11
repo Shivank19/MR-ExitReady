@@ -21,7 +21,8 @@ flexible.
 - **A5** (branch `assignment/a5`, on top of A4; local to Devansh, not pushed) is a talking dog:
   voice → LLM with a multi-round tool loop → voice. The dog reads the MRUK room, walks on a
   runtime NavMesh built from the scan, and builds voxel models on real tables. The navigation
-  and placement code is directly reusable here. See
+  and placement code is ported into `RoomNav` (phase 1); the dog and the voice parts are not
+  used in v2. See
   [reference/a5-talking-dog.md](reference/a5-talking-dog.md).
 - **Open problems from the v1 presentation** (section 7 of the v1 notes):
   - The test headset refuses the app's room query, so demos run in the MRUK sample room and the
@@ -122,7 +123,7 @@ side. Samuel leads the presentation, the video and the user-facing guides.
 | Dates | Devansh | Shivank | Samuel |
 | --- | --- | --- | --- |
 | Dec 11–12 | Phase 0 (keys out of tracked files, A5 code in); Phase 1 real-room load or labelled fallback; `RoomNav` placement | Report outline; evaluation protocol; find a few models and sounds | FP2 updates list; slide skeleton; video storyboard and script; user guide draft |
-| Dec 13 | `AssistPersonScenario` (the dog follows you out); a simple two-drill select panel. **Feature freeze in the evening** | Import assets by noon if ready (otherwise skip); pilot test with 1 person, note what breaks | Voice-over draft; scenario briefing text; acknowledgements list |
+| Dec 13 | `SmokeFilledRoomScenario`; the two-drill select on the briefing panel; on-headset fixes. **Feature freeze in the evening** | Import assets by noon if ready (otherwise skip); pilot test with 1 person, note what breaks | Voice-over draft; scenario briefing text; acknowledgements list |
 | Dec 14 | Record headset footage, including failure cases; set up the live demo in a known-good room | Film third-person footage of someone playing; write the reflection points for the slides | Edit the video; finish the slides; presentation run-sheet; full team rehearsal in the evening |
 | Dec 15 | **Live demo**; fallback: the video | Present own section | **Video and slides done; present** |
 
@@ -154,12 +155,12 @@ side. Samuel leads the presentation, the video and the user-facing guides.
 
 | # | Phase | Owner | Cut | State | Phase doc |
 | --- | --- | --- | --- | --- | --- |
-| 0 | Groundwork | Devansh | Dec 15 must (keys out, A5 in; scene split can wait) | not started | — |
-| 1 | Solid Ground (+ `RoomNav`) | Devansh | Dec 15 must (real room or labelled fallback) | not started | — |
-| 2 | Front Door | Devansh | Dec 15: two-drill select panel only; rest Dec 23 | not started | — |
+| 0 | Groundwork | Devansh | Dec 15 must (keys out, A5 in; scene split can wait) | in progress (`v2/demo-sprint`) | — |
+| 1 | Solid Ground (+ `RoomNav`) | Devansh | Dec 15 must (real room or labelled fallback) | in progress: `RoomNav` built, needs headset test | — |
+| 2 | Front Door | Devansh | Dec 15: two-drill select panel only; rest Dec 23 | in progress: drill select built | — |
 | 3 | Eyes | Devansh | Dec 23, if feasible (extinguisher only) | not started | — |
 | 4 | Hidden Fire | Devansh | stretch | not started | — |
-| 5 | New Drills | Devansh | Dec 15 must (`AssistPersonScenario`) | not started | — |
+| 5 | New Drills | Devansh | Dec 15 must (`SmokeFilledRoomScenario`) | in progress: built, needs headset test | — |
 | 6 | Many Rooms | Devansh | stretch | not started | — |
 | 7 | Debrief+ | Devansh (`DrillRecord`), Shivank (export) | Dec 23 (record and export only) | not started | — |
 | 8 | Field Test | Shivank | Dec 23 (≥3 people; 1 pilot by Dec 13) | not started | — |
@@ -179,19 +180,20 @@ encouraged, so feedback arrives early. `RoomNav` (from A5) is built in phase 1 b
 with no secrets and with docs everyone can find.
 
 **Scope**
-- Bring the A4 code in: cherry-pick `c0f9655` from `assignment/a4` (it touches
-  `A3TalkingCube.cs`, `A4CameraFrameProvider.cs` and `Packages/manifest.json`), then move the
-  camera code to `Assets/Script/Vision/CameraFeed.cs` under the `MRExitReady.Vision` namespace.
-- Bring the A5 code in from `assignment/a5` (Devansh's local branch): only
-  `Assets/Scripts/A5/*.cs`, `Dog.prefab` and its materials. Leave out the `.mp4` recordings and
-  the build output in that commit. A5 moves to `Assets/Script/` (singular) like the rest.
+- **A4 code: moved to phase 3.** Cherry-picking `c0f9655` adds `com.unity.ai.inference`, whose UI
+  dependency switches the Android activity. That's too risky before the Dec 15 demo and nothing in
+  the demo needs the camera. Phase 3 brings it in as `Assets/Script/Vision/CameraFeed.cs`.
+- **A5 code: ported, not copied.** Its navigation and placement became `RoomNav`
+  (`Assets/Script/Rooms`). The dog, its voice pipeline and the voxel tools are not part of v2.
+- **Assignment leftovers:** `A3TalkingCube` and the A1 `TemplateInteraction` script are deleted;
+  their inactive scene objects are removed with *ExitReady > Remove Assignment Leftovers*.
 - **Manifest:** add `horizonos.permission.HEADSET_CAMERA` (needed by A4's camera code; v2 lacks
   it). A5 also switched the activity to `AppUIGameActivity`, pulled in by the Inference Engine
   package's UI dependency. Test on the headset before keeping that change.
 - **Secrets:** rotate the leaked gateway key. Move keys into a git-ignored `AppSecrets` asset
   (or a file under `StreamingAssets/` listed in `.gitignore`), and never into serialized scene
-  fields. This covers `A3TalkingCube`, `A4CameraFrameProvider` and `A5TalkingDog`, which all
-  have an `apiKey` field today.
+  fields. Done: `MRExitReady.App.AppSecrets` reads `Assets/Resources/AppSecrets.asset`
+  (git-ignored). Rotating the leaked key is still a manual step.
 - **Scenes:** split `SampleScene` into `Boot` (rig, passthrough, MRUK, app flow) and `Drill`
   (or keep one scene with clear roots; decide in the phase doc). Delete the inactive
   assignment leftovers listed in the README once the history note is kept.
@@ -201,14 +203,13 @@ with no secrets and with docs everyone can find.
   and note in the README that the project should not live in an iCloud-synced folder, because
   evicted files stall git.
 
-**Builds on:** `README.md`, `.gitignore`, `Assets/Script/AIGatewayHelpers.cs`, `A4CameraFrameProvider.cs`,
-A5's `A5DogWorld.cs`, `DogTools.cs` and `A5TalkingDog.cs`.
+**Builds on:** `README.md`, `.gitignore`, `Assets/Script/AIGatewayHelpers.cs`, A5's `A5DogWorld.cs`.
 
 **Done when:** `feature/v2` builds and runs the v1 drill on the headset, the A4 camera preview
 works, and no key is in a tracked file.
 
-**Open questions:** one scene or two? Keep `A3TalkingCube` at all, or keep only the gateway helper?
-Keep the dog as a scene object, or only as a prefab for phase 5?
+**Open questions:** one scene or two? (Decided: no talking cube, no dog; the gateway helper stays
+for phase 3.)
 
 ---
 
@@ -362,9 +363,8 @@ contract.
 - **`BlockedExitScenario`**: the nearest exit is blocked, so the user must choose the
   secondary route.
 - **`AssistPersonScenario`**: a virtual person needs help or must be told to leave. This tests
-  whether the user alerts others. The character can reuse A5's dog: it already walks on the
-  `RoomNav` NavMesh, so "get the pet out" or "lead the person to the door" needs a new
-  follow behaviour, not a new navigation system.
+  whether the user alerts others. A person walking on the `RoomNav` NavMesh needs only a follow
+  behaviour, not a new navigation system.
 
 **Scope: equipment**
 - **`FireBlanket`**, **`EmergencyLighting`** (lights that come on as the room darkens),
@@ -379,14 +379,17 @@ contract.
 
 **Builds on:** `Assets/Script/Drill/IDrillScenario.cs`, `Assets/Script/Drill/RoomExitScenario.cs`,
 `Assets/Script/Drill/DrillScorer.cs`, `Assets/Script/Drill/FireHazard.cs`,
-`Assets/Script/Drill/ExitDoor.cs`, `RoomNav` (phase 1), A5's `Dog.prefab`.
+`Assets/Script/Drill/ExitDoor.cs`, `RoomNav` (phase 1).
 
 **Done when:** at least 3 scenarios are selectable and playable end to end, each with its own
 scoring rules and tips.
 
-**Final cut (Dec 15 demo):** one new scenario, `AssistPersonScenario` (it reuses the most
-from A5), so the demo shows a choice of two drills. A minimal version is fine: the dog stands
-in the room and follows the user once they call or reach it.
+**Final cut (Dec 15 demo):** one new scenario, **`SmokeFilledRoomScenario`** (the plan's
+smoke scenario, in one room): the same layout as the room exit drill, but the fire is already too
+big to fight and the smoke banks down below head height in about 10 seconds, so the user has to
+crouch the whole way out. It's a subclass of `RoomExitScenario` (hooks: `AdjustSettings`,
+`OnTick`), listed in `ScenarioCatalog` (`Assets/Script/Scenarios`), and picked with the thumbstick
+on the briefing panel.
 
 **Open questions:** which two scenarios come first? Should the kitchen scenario require a
 kitchen-like room (detected counter or appliance)?
@@ -402,8 +405,9 @@ kitchen-like room (detected counter or appliance)?
   [mruk-multiroom.md](mruk-multiroom.md). It handles doorway drift with hysteresis.
 - **`EvacuationRoute`**: extends `RoomNav`'s NavMesh (phase 1, from A5) across rooms, linked
   through doors. It computes the primary and secondary routes to the exit.
-- **Route efficiency score**: compare the path the user walked with the shortest route. This
-  works in a single room as soon as `RoomNav` exists, so it can land before the rest of phase 6.
+- **Route efficiency score**: compare the path the user walked with the shortest route. Done
+  early for a single room: the debrief shows "Direct route out" or "Long way round" (no points)
+  from `RoomNav.PathLength`.
 - **`RouteGuidance`**: optional floor arrows and exit signs. They are turned off in assessed
   runs and on in practice runs.
 - **Cross-room hazards**: fire in one room and smoke spreading into the next, with a hot door
@@ -434,9 +438,6 @@ time.
 - **`ReportExporter`**: JSON and CSV export, pulled with `adb` or shared from the headset.
 - **Later:** an optional web dashboard for an organisation (it would need a backend, so it is
   decided in the phase doc).
-- **Stretch: ask about your drill.** After the debrief, the user asks questions out loud ("why
-  did I lose points?") and gets a spoken answer. Reuses A5's voice pipeline and tool loop, with
-  one tool that reads the `DrillRecord`.
 - **Final cut (Dec 23):** `DrillRecord` (Devansh) and the CSV/JSON export (Shivank), so the
   evaluation sessions produce data. The History screen is future work.
 
@@ -525,8 +526,8 @@ export file opens in a spreadsheet.
 Ideas we discussed that are deliberately *not* in v2. Move one into a phase only by editing this
 doc.
 
-- AI voice coach: a spoken briefing and coaching during the drill, built on the A3/A4/A5
-  pipeline. A small piece of it (questions after the debrief) is a phase 7 stretch.
+- AI voice coach or any talking character (spoken briefing, debrief Q&A, coaching during the
+  drill). Decided against for v2.
 - Multiplayer or instructor-led drills (an instructor spawns hazards live).
 - A5's voxel building and table tools: assignment-specific. The navigation, placement and
   tool-loop parts moved into phases 0, 1, 5, 6 and 7.

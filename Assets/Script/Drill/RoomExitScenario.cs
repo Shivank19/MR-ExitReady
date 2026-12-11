@@ -22,9 +22,9 @@ namespace MRExitReady.Drill
     /// </summary>
     public class RoomExitScenario : IDrillScenario
     {
-        public string Title => "Room exit drill";
+        public virtual string Title => "Room exit drill";
 
-        public string Briefing =>
+        public virtual string Briefing =>
             "<b>A fire is about to start in this room.</b>\n" +
             "Get out safely before time runs out.\n\n" +
             "<b>Trigger</b>  pull the fire alarm, spray the extinguisher\n" +
@@ -33,8 +33,8 @@ namespace MRExitReady.Drill
             "                    without pressing anything\n\n" +
             "Smoke rises. Crouch to stay below it.";
 
-        public string Instruction { get; private set; } = "";
-        public string Warning { get; private set; }
+        public string Instruction { get; protected set; } = "";
+        public string Warning { get; protected set; }
         public IReadOnlyList<Objective> Objectives => _objectives;
         public bool IsFinished { get; private set; }
 
@@ -66,9 +66,25 @@ namespace MRExitReady.Drill
             _objectives.Add(_exitObjective);
         }
 
+        /// <summary>The context this scenario was set up with.</summary>
+        protected DrillContext Context => _ctx;
+
+        protected SmokeLayer Smoke => _smoke;
+        protected FireAlarmStation Alarm => _alarm;
+        protected FireHazard Fire => _fire;
+
+        /// <summary>Lets a variant change the hazard tuning (e.g. faster smoke). Return a copy, not the input.</summary>
+        protected virtual ScenarioSettings AdjustSettings(ScenarioSettings settings) => settings;
+
+        /// <summary>Called at the end of every <see cref="Tick"/>, after Instruction and Warning are set.</summary>
+        protected virtual void OnTick(float elapsed, float remaining)
+        {
+        }
+
         public bool Setup(DrillContext context, out string error)
         {
             _ctx = context;
+            var settings = AdjustSettings(context.Settings);
             var room = context.Room;
             if (room == null)
             {
@@ -183,7 +199,7 @@ namespace MRExitReady.Drill
             }
 
             _fire = FireHazard.Create(_root, context.Assets, firePosition, fireRadius,
-                context.Settings.fireStartIntensity, context.Settings.fireGrowthPerSecond);
+                settings.fireStartIntensity, settings.fireGrowthPerSecond);
             _fire.Extinguished += () => context.Scorer.FireExtinguished(_fire.IntensityAtFirstSpray);
             _heat = HeatCues.Create(_root, context.Assets, _fire);
 
@@ -212,12 +228,19 @@ namespace MRExitReady.Drill
 
             // ── Extinguisher: on the floor by the wall nearest the user ───────
             var extPos = ExtinguisherSpot(room, head, roomCenter, floorY, firePosition);
+            // Make sure it's on open floor, not inside a cabinet or under a table (needs RoomNav).
+            if (context.Nav != null && context.Nav.TryFindSafeSpot(extPos, out var clearSpot, 0.4f) &&
+                RoomGeometry.FlatDistance(clearSpot, firePosition) >= 1.2f)
+            {
+                extPos = new Vector3(clearSpot.x, floorY, clearSpot.z);
+            }
+
             _extinguisher = FireExtinguisher.Create(_root, context.Assets, extPos, floorY,
-                context.Settings.extinguisherSeconds, _fire, context.Scorer);
+                settings.extinguisherSeconds, _fire, context.Scorer);
 
             // ── Smoke ──────────────────────────────────────────────────────────
             _smoke = SmokeLayer.Create(_root, context.Assets, room.GetRoomBounds(), floorY, ceilingY,
-                context.Settings.smokeMinHeight, context.Settings.smokeDescendSeconds);
+                settings.smokeMinHeight, settings.smokeDescendSeconds);
 
             _atmosphere = Atmosphere.Create(_root, _fire, _alarm, _smoke);
 
@@ -296,6 +319,8 @@ namespace MRExitReady.Drill
                 : _smoke.HeadInSmoke ? "You're in the smoke. Crouch down!"
                 : _extinguisher.IsSpraying && _fire.Intensity > 0.7f ? "This fire is too big to fight. Get out!"
                 : null;
+
+            OnTick(elapsed, remaining);
         }
 
         public void Freeze()
@@ -383,6 +408,15 @@ namespace MRExitReady.Drill
             }
 
             _ctx.Scorer.Exited(door.DisplayName, door.IsHot, door.Checked);
+            if (!door.IsHot && _ctx.Nav != null)
+            {
+                // Shortest walk from where the drill started to this door, for the route line in the debrief.
+                var route = _ctx.Nav.PathLength(_startHead, door.Center + door.Normal * 0.4f);
+                if (!float.IsNaN(route))
+                {
+                    _ctx.Scorer.SetShortestRoute(route);
+                }
+            }
             if (!door.Checked)
             {
                 _checkObjective.Failed = !_checkObjective.Done;

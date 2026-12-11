@@ -32,20 +32,19 @@ better retry), `horizonos.permission.HEADSET_CAMERA` and `VIBRATE` in the manife
 
 | A5 piece | v2 use | Phase |
 | --- | --- | --- |
-| NavMesh setup, spawn search, approach points, tabletop pose | Shared `RoomNav` module | 1 (then 5, 6) |
-| The dog and its NavMesh walking | NPC for `AssistPersonScenario` | 5 |
+| NavMesh setup, spawn search, approach points, tabletop pose | Shared `RoomNav` module (`Assets/Script/Rooms/RoomNav.cs`), **ported** | 1 (then 5, 6) |
 | Tabletop pose | Pan on a real counter in `KitchenGreaseFireScenario` | 5 |
-| NavMesh shortest path | Route efficiency score; `EvacuationRoute` | 6 |
+| NavMesh shortest path | Route efficiency line in the debrief (done); `EvacuationRoute` | 1, 6 |
 | Room-as-data for the LLM (`get_scene_candidates`) | LLM hazard summary in Room Check | 3 (stretch) |
-| Voice pipeline and tool loop | "Ask about your drill" after the debrief | 7 (stretch) |
-| `HEADSET_CAMERA` permission | Needed for A4's camera code | 0 |
+| `HEADSET_CAMERA` permission | Needed for A4's camera code | 3 |
 
-Not reused: the voxel presets and builder.
+Not reused: the dog, the voice pipeline and tool loop, and the voxel presets and builder. v2 has
+no talking character.
 
 ## Watch out for
 
-- `A5TalkingDog` keeps the gateway key in a serialized `apiKey` field. Move it to `AppSecrets`
-  in phase 0, like the A3 and A4 keys.
+- `A5TalkingDog` keeps the gateway key in a serialized `apiKey` field. It isn't ported, but
+  anything that is must read keys from `AppSecrets`.
 - The A5 commit also has about 90 MB of `.mp4` recordings and build output. Don't bring those
   into `feature/v2`.
 - A5 switched the Android activity to `AppUIGameActivity` (pulled in by the Inference Engine

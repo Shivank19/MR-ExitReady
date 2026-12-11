@@ -68,9 +68,10 @@ The already-correct settings worth not breaking:
 | `[BuildingBlock] Scene Debugger` | MRUK's own debug menu, plus `DebugPanelPlacer`. |
 | `Cube` | The plain floating cube from milestone 2, 1.5 m ahead at 1.2 m. |
 
-Inactive leftovers (`Main Camera`, `Canvas`, `EventSystem`, `Interaction Manager`,
-`[BuildingBlock] Cube`, and the disabled `A3TalkingCube` / `Controller Buttons Mapper`) are from
-an earlier assignment. They are switched off, not deleted, so that history stays readable.
+Inactive leftovers from earlier assignments (`Main Camera`, `Canvas`, `EventSystem`,
+`Interaction Manager`, `[BuildingBlock] Cube`, `A3TalkingCube`, `Controller Buttons Mapper`) are
+removed by **ExitReady > Remove Assignment Leftovers** (run once in the editor; see
+`Assets/Editor/ExitReadyCleanup.cs`). Their scripts are already deleted.
 
 ---
 
@@ -152,8 +153,8 @@ by both HUDs) and `TaggedLog` (the ring buffer behind `ScanLog` and `DrillLog`).
 | [StartupRoomScan.cs](Assets/Script/MRUK/StartupRoomScan.cs) | Runs Space Setup at launch, loads the result into MRUK, logs every step (`ScanLog`), and raises `ScanFinished` for the drill. |
 | [DebugPanelPlacer.cs](Assets/Script/MRUK/DebugPanelPlacer.cs) | MRUK's `SceneDebugger` places its canvas in front of you but never sets its rotation, so the menu ends up facing world +Z — edge-on unless you happened to be facing +Z at launch. This sets position *and* a yaw-only rotation, and lets you re-summon the panel. |
 
-Everything else under `Assets/Script/` (`A3TalkingCube`, `AIGatewayHelpers`,
-`TemplateInteraction`) belongs to an earlier assignment and is not part of this project.
+`AIGatewayHelpers` (gateway client, kept for the phase 3 LLM summary) reads its key from
+`AppSecrets` (see the security note). The A1 and A3 assignment scripts are deleted.
 
 ---
 
@@ -176,3 +177,7 @@ component) and is still present in this repository's history, so **it must be tr
 compromised and rotated**. The value has been removed from the current scene; removing it from
 history needs a rewrite (`git filter-repo`) and a force-push coordinated with everyone who has a
 clone. Do not paste keys into serialized Inspector fields.
+
+**Where keys go now:** `Assets > Create > ExitReady > App Secrets`, save it as
+`Assets/Resources/AppSecrets.asset` and paste the gateway key there. That path is in
+`.gitignore`; code reads it through `MRExitReady.App.AppSecrets`.

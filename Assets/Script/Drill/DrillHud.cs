@@ -117,11 +117,17 @@ namespace MRExitReady.Drill
             _front.Text.text = _sb.ToString();
         }
 
-        public void ShowBriefing(string title, string briefing, string error)
+        /// <param name="selector">Optional line above the title, e.g. "Drill 1 of 2" and how to switch.</param>
+        public void ShowBriefing(string title, string briefing, string error, string selector = null)
         {
             Show(front: true);
             _front.SetBackground(Calm);
             _sb.Clear();
+            if (!string.IsNullOrEmpty(selector))
+            {
+                _sb.AppendLine($"<size=70%><color={Grey}>{selector}</color></size>");
+            }
+
             _sb.AppendLine($"<size=130%><b>{title}</b></size>");
             _sb.AppendLine();
             _sb.AppendLine($"<size=85%>{briefing}</size>");
@@ -264,7 +270,8 @@ namespace MRExitReady.Drill
             }
 
             _sb.AppendLine("</size>");
-            _sb.Append($"<color={Green}><b>Press A to try again</b></color>");
+            _sb.Append($"<color={Green}><b>Press A to try again</b></color>" +
+                       $"\n<size=80%><color={Grey}>Thumbstick left/right: choose another drill</color></size>");
             return _sb.ToString();
         }
 

@@ -48,6 +48,9 @@ namespace MRExitReady.Drill
         public DrillScorer Scorer;
         public MRUKRoom Room;
         public ScenarioSettings Settings;
+
+        /// <summary>Walkable-floor queries for placement and routes. May be null or not ready.</summary>
+        public Rooms.RoomNav Nav;
     }
 
     /// <summary>

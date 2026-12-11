@@ -65,6 +65,9 @@ namespace MRExitReady.Drill
         public float CrouchSeconds;
         public float SmokeSeconds;
         public int SmokeEntries;
+
+        /// <summary>Shortest walking route from the start to the door used, from RoomNav (null if unknown).</summary>
+        public float? ShortestRoute;
         public float HeatSeconds;
         public float ClosestFireDistance = float.PositiveInfinity;
         public float IdleSeconds;
@@ -129,6 +132,7 @@ namespace MRExitReady.Drill
         private bool _extinguished;
         private float _endTime = -1f;
         private bool _pickedUpExtinguisher;
+        private float? _shortestRoute;
 
         // Per-frame tracking.
         private readonly DrillMetrics _m = new();
@@ -349,6 +353,9 @@ namespace MRExitReady.Drill
             DrillLog.Info($"Opened {door} at {_endTime:F1}s -> {(hot ? "HOT DOOR" : "escaped")}.");
         }
 
+        /// <summary>Shortest walking distance from the start to the exit used (RoomNav), for the debrief.</summary>
+        public void SetShortestRoute(float metres) => _shortestRoute = metres;
+
         public void TimedOut()
         {
             if (Outcome != DrillOutcome.InProgress)
@@ -443,6 +450,16 @@ namespace MRExitReady.Drill
                 }
             }
 
+            // Route (informational, no points): how direct the walk out was, against the NavMesh route.
+            if (escaped && _shortestRoute.HasValue && _shortestRoute.Value > 0.5f)
+            {
+                var ratio = _m.DistanceWalked / _shortestRoute.Value;
+                r.Lines.Add(ratio <= 1.8f
+                    ? new ScoreLine(true, $"Direct route out ({_m.DistanceWalked:F1} m, shortest {_shortestRoute:F1} m)", 0)
+                    : new ScoreLine(false, $"Long way round ({_m.DistanceWalked:F1} m, shortest {_shortestRoute:F1} m)", 0,
+                        "Know your way out before you need it: the shortest safe route saves seconds."));
+            }
+
             var total = 0;
             foreach (var line in r.Lines)
             {
@@ -458,6 +475,7 @@ namespace MRExitReady.Drill
             _m.SmokeSeconds = _smokeSeconds;
             _m.SpraySeconds = _sprayTotal;
             _m.DoorsChecked = _checkedDoors.Count;
+            _m.ShortestRoute = _shortestRoute;
             r.Metrics = _m;
             r.Timeline.AddRange(_timeline);
             r.Passed = escaped;

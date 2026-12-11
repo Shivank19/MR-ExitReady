@@ -6,6 +6,10 @@
 # See: https://github.com/github/gitignore/tree/main/Global
 #
 .utmp/
+
+# Local secrets (see Assets/Script/App/AppSecrets.cs). Never commit these.
+/[Aa]ssets/[Rr]esources/AppSecrets.asset
+/[Aa]ssets/[Rr]esources/AppSecrets.asset.meta
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
