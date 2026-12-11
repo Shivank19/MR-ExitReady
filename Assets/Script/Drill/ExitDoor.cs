@@ -123,7 +123,7 @@ namespace MRExitReady.Drill
             if (IsHot)
             {
                 // Grey smoke seeping out under the door: the visual cue a careful person notices.
-                _seep = ProceduralAssets.Particles("SmokeSeep", transform, assets.ParticleAlpha);
+                _seep = ProceduralAssets.Particles("SmokeSeep", transform, assets.ParticleSmoke);
                 _seep.transform.localPosition = new Vector3(0f, -hh + 0.03f, 0.05f);
                 _seep.transform.localRotation = Quaternion.identity;
                 var main = _seep.main;

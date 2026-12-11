@@ -308,7 +308,7 @@ namespace MRExitReady.Drill
             }
 
             // Smoke plume: slow, large, near-black, rising to the ceiling.
-            _smoke = Layer("Smoke", assets.ParticleAlpha, 3.5f, 5f, -0.02f);
+            _smoke = Layer("Smoke", assets.ParticleSmoke, 3.5f, 5f, -0.02f);
             {
                 _smoke.transform.localPosition = Vector3.up * 0.45f;
                 var main = _smoke.main;

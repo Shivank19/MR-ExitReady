@@ -56,6 +56,7 @@ namespace MRExitReady.Debugging
         [SerializeField] private bool logRoomTransitions = true;
 
         private HeadFollowPanel _panel;
+        private readonly HoldButton _toggle = new(OVRInput.RawButton.LThumbstick);
         private readonly StringBuilder _sb = new();
         private readonly Dictionary<Guid, int> _roomIndices = new();
 
@@ -78,7 +79,7 @@ namespace MRExitReady.Debugging
 
         private void Update()
         {
-            if (allowVisibilityToggle && OVRInput.GetDown(OVRInput.RawButton.LThumbstick))
+            if (allowVisibilityToggle && _toggle.Fired())
             {
                 _panel.Visible = !_panel.Visible;
             }
@@ -170,7 +171,7 @@ namespace MRExitReady.Debugging
             AppendScanLog();
 
             _sb.AppendLine();
-            _sb.AppendLine("<size=80%>R-stick click: meshes on/off   B/Y: recentre menu   L-stick click: this panel</size>");
+            _sb.AppendLine("<size=80%>Hold R-stick: meshes on/off   B/Y: recentre menu   Hold L-stick: this panel</size>");
 
             _panel.Text.text = _sb.ToString();
         }

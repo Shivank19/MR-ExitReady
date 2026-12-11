@@ -1,4 +1,5 @@
-// One-off helper: removes the inactive assignment leftovers (A1/A3 objects) from SampleScene.
+// One-off helper: removes the inactive assignment leftovers (A1/A3 objects) and the milestone-2
+// test cube from SampleScene. Safe to run again.
 // Run it once from the menu: ExitReady > Remove Assignment Leftovers. Then delete this file.
 
 using System.Linq;
@@ -50,6 +51,17 @@ public static class ExitReadyCleanup
             if (n > 0)
             {
                 Debug.Log($"[ExitReadyCleanup] Removed {n} missing script(s) from '{go.name}'.");
+            }
+        }
+
+        // The plain floating cube from milestone 2 is active, so remove it by name at the root.
+        foreach (var root in scene.GetRootGameObjects())
+        {
+            if (root.name == "Cube")
+            {
+                Debug.Log("[ExitReadyCleanup] Removing the milestone-2 test cube.");
+                Object.DestroyImmediate(root);
+                removed++;
             }
         }
 

@@ -85,6 +85,7 @@ namespace MRExitReady.Drill
             _hudRoot.SetParent(transform, false);
             _hud = new DrillHud(_hudRoot);
             _scanner = FindAnyObjectByType<StartupRoomScan>();
+            SuppressBoundary();
             _hud.ShowMessage("Scanning your room", "Follow the Space Setup prompts.", ScanLog.Recent);
         }
 
@@ -92,6 +93,26 @@ namespace MRExitReady.Drill
         {
             ControllerInput.StopAll();
             Time.timeScale = 1f;
+        }
+
+        /// <summary>
+        /// Hides the Quest boundary (the blue grid) while the drill runs in passthrough: the user
+        /// can see the real room, and the grid popping up breaks the scenario. Needs Boundary
+        /// Visibility Support in the Oculus project config (it adds the BOUNDARY_VISIBILITY
+        /// permission); OVRManager keeps requesting it while passthrough is on. The system can
+        /// still refuse (e.g. a Stationary boundary), which OVRManager logs.
+        /// </summary>
+        private static void SuppressBoundary()
+        {
+            var manager = OVRManager.instance;
+            if (manager == null)
+            {
+                DrillLog.Warn("No OVRManager; can't hide the boundary.");
+                return;
+            }
+
+            manager.shouldBoundaryVisibilityBeSuppressed = true;
+            DrillLog.Info("Requested boundary suppression (passthrough app).");
         }
 
         private void Update()
@@ -167,7 +188,7 @@ namespace MRExitReady.Drill
 
             var briefing = StartupRoomScan.UsingFallbackRoom
                 ? _preview.Briefing + "\n\n<color=#ffd166>Your room scan couldn't be loaded, so this drill uses a " +
-                  "sample room. Its walls and doors aren't your real ones (R-stick shows them).</color>"
+                  "sample room. Its walls and doors aren't your real ones (hold R-stick to show them).</color>"
                 : _preview.Briefing;
             var selector = ScenarioCatalog.All.Count > 1
                 ? $"DRILL {_selected + 1} OF {ScenarioCatalog.All.Count}   ·   thumbstick left/right to switch"

@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using Meta.XR.MRUtilityKit;
+using MRExitReady.Common;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -79,9 +80,11 @@ namespace MRExitReady.Debugging
             }
         }
 
+        private readonly HoldButton _toggle = new(OVRInput.RawButton.RThumbstick);
+
         private void Update()
         {
-            if (allowVisibilityToggle && OVRInput.GetDown(OVRInput.RawButton.RThumbstick))
+            if (allowVisibilityToggle && _toggle.Fired())
             {
                 SetVisible(!_visible);
             }

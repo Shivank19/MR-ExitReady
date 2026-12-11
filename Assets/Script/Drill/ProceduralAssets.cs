@@ -33,6 +33,9 @@ namespace MRExitReady.Drill
         /// <summary>Alpha-blended, double-sided material for the smoke layer volume.</summary>
         public Material SmokeVolume { get; }
 
+        /// <summary>Alpha-blended particle material with a wispy puff texture, for all smoke.</summary>
+        public Material ParticleSmoke { get; }
+
         private readonly Texture2D _softDot;
 
         public ProceduralAssets(Material particleAdditive, Material particleAlpha, Material prop)
@@ -50,6 +53,9 @@ namespace MRExitReady.Drill
             // box is evenly tinted.
             SmokeVolume = new Material(particleAlpha) { name = "Drill_SmokeVolume" };
             SetTexture(SmokeVolume, Texture2D.whiteTexture);
+
+            ParticleSmoke = new Material(particleAlpha) { name = "Drill_ParticleSmoke" };
+            SetTexture(ParticleSmoke, MakeSmokePuff(128));
 
             _propBase = prop;
         }
@@ -274,6 +280,60 @@ namespace MRExitReady.Drill
             gradient.SetKeys(colorKeys, alphaKeys);
             return gradient;
         }
+
+        /// <summary>
+        /// A soft, ragged smoke puff: a radial falloff broken up by a few octaves of value noise,
+        /// so overlapping puffs read as billowing smoke instead of round dots.
+        /// </summary>
+        private static Texture2D MakeSmokePuff(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, true)
+            {
+                name = "Drill_SmokePuff",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear,
+            };
+            var pixels = new Color[size * size];
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var u = (x + 0.5f) / size * 2f - 1f;
+                    var v = (y + 0.5f) / size * 2f - 1f;
+                    var n = 0.5f * ValueNoise(u * 3f + 7.1f, v * 3f + 3.3f) +
+                            0.3f * ValueNoise(u * 6f + 1.7f, v * 6f + 9.2f) +
+                            0.2f * ValueNoise(u * 12f + 5.5f, v * 12f + 2.4f);
+                    // Noise also pushes the edge in and out, so the outline isn't a circle.
+                    var d = Mathf.Sqrt(u * u + v * v) * (0.8f + 0.45f * n);
+                    var falloff = Mathf.SmoothStep(1f, 0f, Mathf.Clamp01(d));
+                    var alpha = Mathf.Clamp01(falloff * (0.35f + 0.9f * n));
+                    var shade = 0.82f + 0.18f * n; // slightly lighter billows
+                    pixels[y * size + x] = new Color(shade, shade, shade, alpha * alpha);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply(true, true);
+            return tex;
+        }
+
+        /// <summary>Smooth 2D value noise in 0..1 on an integer lattice.</summary>
+        private static float ValueNoise(float x, float y)
+        {
+            var xi = Mathf.FloorToInt(x);
+            var yi = Mathf.FloorToInt(y);
+            var xf = x - xi;
+            var yf = y - yi;
+            var sx = xf * xf * (3f - 2f * xf);
+            var sy = yf * yf * (3f - 2f * yf);
+            var a = Hash2(xi, yi);
+            var b = Hash2(xi + 1, yi);
+            var c = Hash2(xi, yi + 1);
+            var d = Hash2(xi + 1, yi + 1);
+            return Mathf.Lerp(Mathf.Lerp(a, b, sx), Mathf.Lerp(c, d, sx), sy);
+        }
+
+        private static float Hash2(int x, int y) => Hash(x * 157 + y * 113);
 
         private static Texture2D MakeSoftDot(int size)
         {
