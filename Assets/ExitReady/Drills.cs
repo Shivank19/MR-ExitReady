@@ -34,9 +34,12 @@ namespace ExitReady
             r.layout="test"; r.protocol=previous.protocol;
             if(!RunComparison.Compatible(r,previous)) throw new System.Exception("Expected match");
             previous.firePlacement="table";
+            if(RunComparison.Rank(r,previous)!=1 || !RunComparison.Compare(r,previous,1,0).Contains("Context only"))
+                throw new System.Exception("Comparison fallback failed");
             if(RunComparison.Compatible(r,previous)) throw new System.Exception("Mixed fire locations");
             previous.firePlacement=null;
             previous.layout="other";
+            if(RunComparison.Rank(r,previous)!=2) throw new System.Exception("Layout fallback failed");
             if(RunComparison.Compatible(r,previous)) throw new System.Exception("Mixed layouts");
             previous.layout="test"; previous.protocol=null;
             if(RunComparison.Compatible(r,previous)) throw new System.Exception("Mixed versions");
@@ -86,6 +89,50 @@ namespace ExitReady
         };
 
         public string DrillOutcome(StudyRun run) => Drills.Outcome(ActiveDrill,run);
+
+        Vector3 OccupantSpawn(IReadOnlyDictionary<string,Vector3> points)
+        {
+            var start=points[scenario.start];
+            var junction=points[scenario.alarm];
+            var forward=Vector3.ProjectOnPlane(junction-start,Vector3.up).normalized;
+            if(!headset || forward.sqrMagnitude<.9f) return junction;
+            var side=Vector3.Cross(Vector3.up,forward);
+            var best=junction;
+            float score=float.NegativeInfinity;
+            foreach(var room in NavigationRooms)
+            {
+                if(!room || !room.IsPositionInRoom(start,false)) continue;
+                foreach(float lateral in new[]{1.55f,-1.55f,1.15f,-1.15f,.85f,-.85f})
+                foreach(float depth in new[]{.75f,1.25f,.2f,-.45f})
+                {
+                    var p=start+side*lateral+forward*depth;
+                    if(Scenario.HorizontalDistance(p,fire.transform.position)<1.25f ||
+                        Scenario.HorizontalDistance(p,start)<1.05f) continue;
+                    bool clear=true;
+                    foreach(var marker in points.Values)
+                        if(Scenario.HorizontalDistance(p,marker)<.65f) { clear=false; break; }
+                    if(!clear) continue;
+                    float gap=float.MaxValue;
+                    foreach(var edge in scenario.edges)
+                        gap=Mathf.Min(gap,DistanceToLink(p,points[edge.from],points[edge.to]));
+                    float rank=gap-.24f*Mathf.Abs(depth-.75f);
+                    if(gap<.48f || rank<=score) continue;
+                    foreach(var delta in new[]{side,-side,forward,-forward})
+                        if(!room.IsPositionInRoom(p+delta*.34f,false)) { clear=false; break; }
+                    // A clear lateral approach keeps the occupant visible and linked to the start.
+                    for(int i=1;clear && i<=9;i++)
+                    {
+                        var q=Vector3.Lerp(start,p,i/9f);
+                        clear=room.IsPositionInRoom(q,false) &&
+                            !room.IsPositionInSceneVolume(q+Vector3.up*.35f,.27f) &&
+                            !room.IsPositionInSceneVolume(q+Vector3.up*1.18f,.27f) &&
+                            Scenario.HorizontalDistance(q,fire.transform.position)>.65f;
+                    }
+                    if(clear) { best=p; score=rank; }
+                }
+            }
+            return best;
+        }
 
         void DressDrill(IReadOnlyDictionary<string,Vector3> points)
         {
@@ -164,10 +211,24 @@ namespace ExitReady
                 case Drill.Assist:
                     occupant=new GameObject("Virtual occupant").transform;
                     occupant.SetParent(props.transform,false);
-                    occupant.position=gridOrigin=points[scenario.alarm];
+                    occupant.position=gridOrigin=OccupantSpawn(points);
+                    occupant.localScale=Vector3.one*.86f;
                     var hit=occupant.gameObject.AddComponent<CapsuleCollider>();
                     hit.center=Vector3.up*.82f; hit.height=1.64f; hit.radius=.27f; hit.isTrigger=true;
                     targets.Add(hit,"occupant");
+                    var person=Resources.Load<GameObject>("Models/Survivalist (1)");
+                    if(person)
+                    {
+                        var avatar=Object.Instantiate(person,occupant,false);
+                        avatar.transform.localPosition=Vector3.zero;
+                        avatar.transform.localRotation=Quaternion.identity;
+                        avatar.SetActive(true);
+                        avatar.AddComponent<OccupantMotion>();
+                        var toward=Vector3.ProjectOnPlane(points[scenario.start]-occupant.position,Vector3.up);
+                        if(toward.sqrMagnitude>.01f) occupant.rotation=Quaternion.LookRotation(toward);
+                    }
+                    else
+                    {
                     Primitive("Head",PrimitiveType.Sphere,occupant,new(0,1.48f,0),Vector3.one*.26f,ivory,false);
                     Primitive("Jacket",PrimitiveType.Capsule,occupant,new(0,1.03f,0),new(.43f,.35f,.31f),amber,false);
                     foreach(int side in new[]{-1,1})
@@ -175,7 +236,8 @@ namespace ExitReady
                         Primitive("Leg",PrimitiveType.Capsule,occupant,new(side*.106f,.38f,0),new(.175f,.38f,.175f),trim,false);
                         Primitive("Arm",PrimitiveType.Capsule,occupant,new(side*.253f,1f,0),new(.12f,.295f,.12f),ivory,false);
                     }
-                    occupantLabel=Label("Call",occupant,new(0,1.82f,0),"HELP  ·  Trigger to alert",.046f,Color.white);
+                    }
+                    occupantLabel=Label("Call",occupant,new(0,2.04f,0),"HELP  ·  Trigger to alert",.046f,Color.white);
                     break;
             }
             if (lift>0)
@@ -207,8 +269,9 @@ namespace ExitReady
             }
             if (occupant && !alerted)
             {
-                var dir=Vector3.ProjectOnPlane(occupant.position-eye.position,Vector3.up);
+                var dir=Vector3.ProjectOnPlane(eye.position-occupant.position,Vector3.up);
                 if(dir.sqrMagnitude>.01f) occupant.rotation=Quaternion.LookRotation(dir);
+                occupantLabel.transform.rotation=eye.rotation;
             }
         }
     }

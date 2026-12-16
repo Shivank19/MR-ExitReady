@@ -46,7 +46,11 @@ namespace ExitReady.Editor
             Configure();
             bool clean = Environment.GetCommandLineArgs().Contains("-exitReadyClean");
             bool replayCheck = Environment.GetCommandLineArgs().Contains("-exitReadyReplay");
-            bool guided = Environment.GetCommandLineArgs().Contains("-exitReadyGuided");
+            bool compare = Environment.GetCommandLineArgs().Contains("-exitReadyCompare");
+            bool assist = compare || Environment.GetCommandLineArgs().Contains("-exitReadyAssist");
+            bool models = assist || Environment.GetCommandLineArgs().Contains("-exitReadyModels");
+            if(models) OccupantMotion.Verify();
+            bool guided = models || Environment.GetCommandLineArgs().Contains("-exitReadyGuided");
             bool auto = guided || Environment.GetCommandLineArgs().Contains("-exitReadyAuto");
             bool beam = auto || Environment.GetCommandLineArgs().Contains("-exitReadyBeam");
             bool core = beam || Environment.GetCommandLineArgs().Contains("-exitReadyCore");
@@ -58,7 +62,10 @@ namespace ExitReady.Editor
             if (replayCheck || drills)
                 typeof(StudyRun).Assembly.GetType("ExitReady.QuestReplay", true)
                     .GetMethod("CheckPlayback").Invoke(null, null);
-            string output = guided ? "Builds/Quest/ExitReady-Guided.apk"
+            string output = compare ? "Builds/Quest/ExitReady-Compare.apk"
+                : assist ? "Builds/Quest/ExitReady-Assist.apk"
+                : models ? "Builds/Quest/ExitReady-Models.apk"
+                : guided ? "Builds/Quest/ExitReady-Guided.apk"
                 : auto ? "Builds/Quest/ExitReady-Auto.apk"
                 : beam ? "Builds/Quest/ExitReady-Beam.apk"
                 : core ? "Builds/Quest/ExitReady-Core.apk"

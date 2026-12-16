@@ -1,5 +1,19 @@
 # ExitReady
 
+## Compare saved attempts
+
+Run Install-Compare.cmd to update the Quest. In Run dashboard select a run and press Y. The app searches saved history in both directions, preferring matching conditions. Up/down changes only the second run. Press Y to return to the selected run. Differences are selected minus comparison. Context-only comparisons may differ in hazard, layout, mode or drill. Score differences require the same drill, platform, room mode and scoring protocol with grades on both records. Exit time requires two completed exits. The dashboard needs two readable run files.
+
+## Assist an Occupant update
+
+Use Install-Assist.cmd for the latest occupant placement build. The waiting character faces the headset. The planner prefers a clear side position away from both route branches in the start room and falls back to the junction when no candidate qualifies. Aim at the character and press a free controller trigger to alert them. This earns the 25 objective points. The dashboard tracks their arrival separately. The participant can leave while the character is still moving.
+
+## Quest build with updated models
+
+Run Install-Models.cmd to install Builds/Quest/ExitReady-Models.apk over USB. Try Standard Assessment to check the extinguisher and Assist an Occupant to see idle and walking animation. The grid planner controls movement, with root motion disabled.
+
+For a source checkout on Windows, download [Fire Extinguisher Realistic by AK STUDIO ART](https://assetstore.unity.com/packages/3d/props/fire-extinguisher-realistic-230711) and [Survivalist character by Slayver](https://assetstore.unity.com/packages/3d/characters/survivalist-character-181470) in Unity Package Manager. Close Unity and run `python ImportModels.py` from this folder with the default Unity Asset Store cache. This extracts selected models, materials, textures and clips under the ignored Assets/ExitReady/Licensed folder and adapts the materials for URP. Do not commit the raw packages. Without these assets, the earlier model and procedural person remain available. The `-exitReadyModels` build flag requires both replacements.
+
 ## Building from a source checkout
 
 Use Unity 6000.6.0f1 with Android Build Support, SDK, NDK and OpenJDK. Open the folder containing Assets, Packages and ProjectSettings.

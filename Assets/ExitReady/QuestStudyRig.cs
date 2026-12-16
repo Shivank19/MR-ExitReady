@@ -273,7 +273,17 @@ namespace ExitReady
                 if (reviewRun!=null && OVRInput.GetDown(OVRInput.RawButton.Y))
                 {
                     if (comparing) DrawRun();
-                    else { comparing=true; status=RunComparison.Compare(reviewRun,files,review); }
+                    else
+                    {
+                        comparing=true;
+                        comparisonIndex=review;
+                        StartCoroutine(ChooseComparison(++comparisonToken,0));
+                    }
+                    return;
+                }
+                if(comparing)
+                {
+                    if(step!=0) StartCoroutine(ChooseComparison(++comparisonToken,step));
                     return;
                 }
                 if (reviewRun!=null && (pressed || OVRInput.GetDown(OVRInput.RawButton.X)))
@@ -334,8 +344,51 @@ namespace ExitReady
         }
 
         bool comparing;
+        int comparisonIndex,comparisonToken;
+
+        System.Collections.IEnumerator ChooseComparison(int token,int direction)
+        {
+            if(files.Length<2)
+            {
+                status="Only one saved run. Finish another drill to compare.\nY details   ·   B home";
+                yield break;
+            }
+            int best=6, bestIndex=-1;
+            StudyRun match=null;
+            status="Finding another saved run…  Y cancels";
+            int origin=direction==0 ? review : comparisonIndex;
+            for(int offset=1;offset<files.Length;offset++)
+            {
+                if(token!=comparisonToken || page!=Page.History || !comparing) yield break;
+                int i=(origin+offset*(direction==0 ? 1 : direction)+files.Length)%files.Length;
+                if(i==review) continue;
+                try
+                {
+                    var candidate=StudyRun.Open(files[i]);
+                    int rank=RunComparison.Rank(reviewRun,candidate);
+                    if(rank<best)
+                    {
+                        best=rank;
+                        match=candidate;
+                        bestIndex=i;
+                    }
+                }
+                catch(Exception error) { Debug.LogWarning(error.Message); }
+                if(match!=null && (direction!=0 || best==0)) break;
+                yield return null;
+            }
+            if(token!=comparisonToken || page!=Page.History || !comparing) yield break;
+            if(match==null)
+            {
+                status="Other saved files could not be read.\nY details   ·   B home";
+                yield break;
+            }
+            comparisonIndex=bestIndex;
+            status=RunComparison.Compare(reviewRun,match,review,bestIndex);
+        }
         void DrawRun()
         {
+            comparisonToken++;
             comparing=false;
             reviewRun=null;
             if (files.Length == 0) { status = "Run dashboard\nNo saved runs yet.\nB back"; return; }

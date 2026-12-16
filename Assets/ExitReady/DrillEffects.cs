@@ -146,7 +146,8 @@ namespace ExitReady
             var grip = extinguisher.transform;
             grip.SetParent(props.transform);
             grip.SetPositionAndRotation(position, Quaternion.identity);
-            var model = Object.Instantiate(Resources.Load<GameObject>("korean_fire_extinguisher_01_1k"), grip);
+            var replacement=Resources.Load<GameObject>("Models/Fire Extinguisher");
+            var model = Object.Instantiate(replacement ? replacement : Resources.Load<GameObject>("korean_fire_extinguisher_01_1k"), grip);
             var parts = model.GetComponentsInChildren<MeshRenderer>();
             var bounds = parts[0].bounds;
             foreach (var part in parts)
@@ -156,11 +157,11 @@ namespace ExitReady
                 for (int i=0;i<slots.Length;i++)
                 {
                     string key = slots[i] ? slots[i].name.ToLowerInvariant() : "";
-                    string kind = key.Contains("paper") ? "paper" : key.Contains("glass") ? "glass" : "body";
+                    string kind = replacement ? "redTank" : key.Contains("paper") ? "paper" : key.Contains("glass") ? "glass" : "body";
                     if (!finishes.TryGetValue(kind, out var mat))
                     {
                         mat = new Material(litTemplate) { color = Color.white };
-                        mat.SetTexture("_BaseMap",Resources.Load<Texture2D>("korean_fire_extinguisher_01_"+kind+"_diff_1k"));
+                        mat.SetTexture("_BaseMap",Resources.Load<Texture2D>(replacement ? "Models/Fire Extinguisher Albedo" : "korean_fire_extinguisher_01_"+kind+"_diff_1k"));
                         mat.SetFloat("_Smoothness",kind=="paper" ? .18f : .48f);
                         finishes.Add(kind,mat);
                         materials.Add(mat);

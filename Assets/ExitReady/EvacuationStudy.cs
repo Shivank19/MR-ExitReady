@@ -216,6 +216,7 @@ namespace ExitReady
             world.CustomFire=headset is QuestStudyRig sourceRig ? sourceRig.FireSpot : null;
             world.AutoCourse=headset is QuestStudyRig autoRig && autoRig.Automatic;
             world.ConfigureRoute(runPositions);
+            if(headset is QuestStudyRig nav) world.NavigationRooms=nav.DrillRooms();
             world.Prepare(runPositions);
             run = StudyRun.Begin(scenario, runPositions, IsHeadset, IsHeadset ? headset.LayoutId : "desktop-v1",
                 IsHeadset ? headset.WaypointRadius : null);
@@ -254,7 +255,6 @@ namespace ExitReady
             {
                 run.standingHeight = Mathf.Clamp(Head.position.y-runPositions[scenario.start].y,.75f,2.3f);
                 run.rooms=rig.RoomReferences();
-                world.NavigationRooms=rig.DrillRooms();
                 if (world.ActiveDrill==Drill.Doors)
                 {
                     run.blockedNode=world.FireNode;
