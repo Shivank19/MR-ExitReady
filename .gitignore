@@ -1,0 +1,40 @@
+# Unity regenerates these on import
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+/Recordings/
+/Assets/_Recovery/
+/Assets/_Recovery.meta
+/.utmp/
+
+# Android builds and debugging output
+/[Bb]uild/
+/[Bb]uilds/
+/*_BackUpThisFolder_ButDontShipItWithYourGame/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.pfx
+*.pem
+*.log
+.env
+.env.*
+local.properties
+
+# Local IDE files
+.vs/
+.idea/
+.vscode/
+*.csproj
+*.sln
+*.suo
+*.user
+*.vsconfig
+
+# Separately acquired Unity Particle Pack
+/Assets/ExitReady/Resources/PackFX/
+/Assets/ExitReady/Resources/PackFX.meta
