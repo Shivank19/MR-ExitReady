@@ -1,132 +1,346 @@
 # ExitReady
 
-## Compare saved attempts
+**Fire evacuation readiness assessment in mixed reality, on Meta Quest 3.**
 
-Run Install-Compare.cmd to update the Quest. In Run dashboard select a run and press Y. The app searches saved history in both directions, preferring matching conditions. Up/down changes only the second run. Press Y to return to the selected run. Differences are selected minus comparison. Context-only comparisons may differ in hazard, layout, mode or drill. Score differences require the same drill, platform, room mode and scoring protocol with grades on both records. Exit time requires two completed exits. The dashboard needs two readable run files.
+ExitReady turns the room you are standing in into a fire drill. It uses the Quest's saved Space
+Setup scan to place a simulated fire, smoke, an alarm, an extinguisher and two routes to an
+exit in your real space, seen through passthrough. You then run the drill on foot. The app
+records what you do (route, timing, posture in smoke, alarm and door checks), scores the
+attempt, and lets you replay it on a 2D map or as a ghost in the original room.
 
-## Assist an Occupant update
+CSCI 5629 final project. Team: Devansh Thakkar, Shivank Sapra, Samuel Bhat. See
+[Team and acknowledgements](#team-and-acknowledgements).
 
-Use Install-Assist.cmd for the latest occupant placement build. The waiting character faces the headset. The planner prefers a clear side position away from both route branches in the start room and falls back to the junction when no candidate qualifies. Aim at the character and press a free controller trigger to alert them. This earns the 25 objective points. The dashboard tracks their arrival separately. The participant can leave while the character is still moving.
+---
 
-## Quest build with updated models
+## Contents
 
-Run Install-Models.cmd to install Builds/Quest/ExitReady-Models.apk over USB. Try Standard Assessment to check the extinguisher and Assist an Occupant to see idle and walking animation. The grid planner controls movement, with root motion disabled.
+- [What it does](#what-it-does)
+- [Repository layout](#repository-layout)
+- [Requirements](#requirements)
+- [Running the desktop preview](#running-the-desktop-preview)
+- [Building and installing on Quest 3](#building-and-installing-on-quest-3)
+- [Using ExitReady on Quest](#using-exitready-on-quest)
+- [Scoring](#scoring)
+- [Telemetry, replay and run comparison](#telemetry-replay-and-run-comparison)
+- [Safety and limitations](#safety-and-limitations)
+- [Project history](#project-history)
+- [Team and acknowledgements](#team-and-acknowledgements)
 
-For a source checkout on Windows, download [Fire Extinguisher Realistic by AK STUDIO ART](https://assetstore.unity.com/packages/3d/props/fire-extinguisher-realistic-230711) and [Survivalist character by Slayver](https://assetstore.unity.com/packages/3d/characters/survivalist-character-181470) in Unity Package Manager. Close Unity and run `python ImportModels.py` from this folder with the default Unity Asset Store cache. This extracts selected models, materials, textures and clips under the ignored Assets/ExitReady/Licensed folder and adapts the materials for URP. Do not commit the raw packages. Without these assets, the earlier model and procedural person remain available. The `-exitReadyModels` build flag requires both replacements.
+---
 
-## Building from a source checkout
+## What it does
 
-Use Unity 6000.6.0f1 with Android Build Support, SDK, NDK and OpenJDK. Open the folder containing Assets, Packages and ProjectSettings.
+- **Built from your room.** The app reads the existing MRUK (Mixed Reality Utility Kit) scene
+  data for a physical, single-floor layout. It works in a single room or across connected
+  rooms. You confirm the start, a hall junction, two routes and the exit, either by pointing
+  at the floor (guided setup) or by standing at each spot (manual setup).
+- **Eight drills.**
 
-Before running or building, obtain [Particle Pack Starter Assets](https://assetstore.unity.com/packages/vfx/particles/particle-pack-starter-assets-127325) through Unity. The source repository excludes the raw pack. In Unity's Project window, copy the URP materials MediumFlame01, SmokeLight and SmokeySteam01 and their referenced textures to `Assets/ExitReady/Resources/PackFX`. Keep the three material files directly inside that folder and verify their Base Map textures. The original selection includes MediumFlame01.tif, MediumFlame01Emission.tif, SmokePuff.png, SmokePuffNormal.tif and smokeysteam.tif. StudyWorld.ApplyPack loads the materials by name at runtime. Missing materials prevent the drill effects from initializing.
+  | Drill | What it tests |
+  | --- | --- |
+  | Standard Assessment | Reach the marked exit, with the alarm and extinguisher available (default) |
+  | Kitchen Grease Fire | A virtual pan on a real table or a virtual range: choose LID, OFF or WATER, signal the alarm and exit |
+  | Electrical Fire | A sparking breaker cabinet with a fast spread interval: signal the alarm and exit |
+  | Smoke Corridor | Pass two smoke gates (press X at each), with smoke coming down twice as fast |
+  | Blocked Exit | The shorter branch closes at the junction, so you take the detour |
+  | Assist an Occupant | Alert a virtual person by pointing at them, then exit; they make their own way out |
+  | Pet Rescue | Single room only: get Scout the dog to follow you, but exit first |
+  | Door Check | Check a door pad for 3 s, find the cool door and avoid the hot decoy |
 
-For a prebuilt demonstration, use the APK supplied separately with the release. The app bundles the required effects.
+- **Simulated hazards.** Fire with growth and suppression, smoke that spreads in the fire room
+  and comes down over 20 s, a pull station and siren, and a carryable extinguisher with a
+  limited charge.
+- **Debrief and review.** A score and grade after each run. Every run is saved as JSON and can
+  be replayed on a 2D map or in mixed reality, and compared with an earlier attempt.
 
-ExitReady offers eight Quest drills including Standard Assessment. The desktop preview uses a simulated building. Quest uses passthrough and saved Meta Quest Space Setup data for a physical, single-floor layout.
+## Repository layout
 
-## Guided setup on Quest
+| Path | What it holds |
+| --- | --- |
+| `Assets/Scenes/QuestStudy.unity` | The Quest scene (the only scene in the build) |
+| `Assets/Scenes/SampleScene.unity` | The desktop preview with a simulated two-room building |
+| `Assets/ExitReady/EvacuationStudy.cs` | The run cycle: reads the active input, snapshots waypoint positions, starts the timer, applies interactions, records samples and finishes the run |
+| `Assets/ExitReady/QuestStudyRig.cs` | The headset menu, setup and room scans, controller interactions, run history and replay. It also turns MRUK anchors into world positions for the waypoints |
+| `Assets/ExitReady/Scenario.cs` | The route graph: nodes, edges, the reference route and shortest paths (horizontal distances, blocked links skipped) |
+| `Assets/ExitReady/StudyWorld.cs`, `DrillEffects.cs`, `Drills.cs`, `LocalDrills.cs`, `AdaptiveDrills.cs` | World building, as C# partial declarations of one type: scene and props; heat, spray and smoke effects; drill choices and objectives; kitchen controls, the pet and grid search; route switching, gates and occupant movement |
+| `Assets/ExitReady/DoorCheck.cs`, `PullStation.cs`, `OccupantMotion.cs` | Door Check pads, the alarm pull station, and the occupant's movement |
+| `Assets/ExitReady/StudyRun.cs`, `QuestReplay.cs`, `RunComparison.cs`, `StudyDashboard.cs`, `DrillReview.cs` | The saved run record, MR replay, comparing two runs, the run dashboard and the debrief |
+| `Assets/ExitReady/AutomaticSetup.cs` | Guided setup: placing the exit by pointing and planning both routes against the scan |
+| `Assets/ExitReady/Editor/QuestBuild.cs` | *ExitReady > Configure Quest project* and *ExitReady > Build Quest APK* |
+| `Assets/ExitReady/Resources/FixedScenario.json` | The locked study condition (timings, trial length) |
+| `ImportModels.py` | Extracts the licensed Asset Store models into the git-ignored `Assets/ExitReady/Licensed` folder |
+| `Install-*.cmd` | Windows helpers that install a built APK on a connected Quest over USB |
 
-Run Install-Guided.cmd. Stand at the start and select **Single room / point to exit** to reuse the saved scan. After a new scan the app also enters this mode. Point the right controller at clear floor 1.7 to 8 m away inside the current room. Leave space before the physical door. Press the right trigger to place the virtual exit there. Nearby detected frames can supply orientation and size only.
+## Requirements
 
-The planner checks both routes against the scanned floor and volumes. The alarm and extinguisher sit near the start. Confirm all markers and the Quest boundary visually. B lets you aim again, Y switches to manual setup and X returns home. A accepts the preview. Review the fire location, face the junction and press A again. Manual multi-room calibration remains separate.
+- **Unity 6000.6.0f1** with Android Build Support (SDK, NDK and OpenJDK modules).
+- **Meta Quest 3** with developer mode enabled, plus Meta Quest Developer Hub or `adb`.
+- Key packages (installed automatically from `Packages/manifest.json`): Meta MR Utility Kit
+  205.0.0, URP 17.6, OpenXR 1.16.1, AI Navigation 2.0.14.
 
-## Quest exit interaction and classroom setup
+### Assets you need to get separately
 
-Use the Core build (Unity batch flag `-exitReadyCore`). Start from a saved layout or place points normally. At the first marker in Single room, the left index trigger previews a course facing forward. It samples the floor footprint and rejects detected obstructions. Review both routes, the real surroundings and the Quest boundary before saving with A. Use Y to discard the preview and place manually. Saving replaces that mode's previous calibration.
+These are licensed through the Unity Asset Store and are **not** in the repository.
 
-During manual Exit placement, A uses your current position. The right index trigger instead suggests a point 0.85 m inside the nearest scanned door frame in the current room. If no frame qualifies, use a clear virtual exit location. Keep all interactions away from real doors and people. Multi-room requires Start and Exit in distinct MRUK rooms.
+1. **Particle Pack | Starter Assets** (required). Without it the drill effects don't
+   initialize. In Unity's Project window, copy the URP materials `MediumFlame01`, `SmokeLight`
+   and `SmokeySteam01`, with the textures they reference, into
+   `Assets/ExitReady/Resources/PackFX`. Keep the three material files directly inside that
+   folder and check their Base Map textures. The original selection includes
+   `MediumFlame01.tif`, `MediumFlame01Emission.tif`, `SmokePuff.png`, `SmokePuffNormal.tif` and
+   `smokeysteam.tif`. `StudyWorld.ApplyPack` loads the materials by name at runtime.
+2. **Fire Extinguisher Realistic** and **Survivalist character** (optional, for the improved
+   extinguisher and the animated occupant). Download both in Package Manager, close Unity, and
+   run `python ImportModels.py` from the project folder. This uses the default Unity Asset Store
+   cache. It extracts the selected models, materials, textures and animation clips into
+   `Assets/ExitReady/Licensed` and adapts the materials for URP. Don't commit the raw packages.
+   Without these, the Poly Haven extinguisher and the procedural person are used instead.
 
-Press A at Start facing the junction and remain there for the three-second countdown. In every Quest drill, hold a free tracked controller within 30 cm of the exit pad for three continuous seconds. Keep the grip released. After COOL, press the index trigger near the pad in the exit room. Release and press again if you held the trigger early. Arrival alone never completes a Quest drill. The desktop preview still uses proximity.
+A prebuilt APK, with all effects bundled, is supplied separately with the release.
 
-In manual mode, Door Check adds a HOT decoy at one randomly selected branch, with the COOL door at the exit. Guided mode uses a virtual branch door for the hot decoy. Door letters vary between runs. It uses no live simulated fire or equipment. A hot trigger attempt stays blocked. The headset simulates temperature, it cannot detect real heat. Review the path and recorded interactions in replay.
+## Running the desktop preview
 
-### Prototype debrief
+1. Open this folder (the one with `Assets`, `Packages` and `ProjectSettings`) in Unity
+   6000.6.0f1 and let Package Manager finish importing.
+2. Open `Assets/Scenes/SampleScene.unity`, enter Play Mode, and select **Begin evacuation**.
+3. Walk with **WASD** and look with the **mouse** or **arrow keys**. Press **E** for the alarm,
+   or hold **E** to carry the extinguisher and hold the **left mouse button** to spray. **Esc**
+   stops the run.
+4. The review screen shows the outcome, the route, event times, movement metrics and a
+   scrubbable replay. To review a run exported from the headset, go back to the briefing screen
+   and paste its JSON path into **Open a saved study run**.
 
-The local score awards 40 for opening the exit, 20 for checking the cool pad, 25 for the drill objective and up to 15 for completed runs minus rounded seconds in smoke. Standard, Kitchen and Electrical use the alarm objective. The other objectives are both gates, a detour visit, an occupant alert, pet arrival or no premature or hot attempts in Door Check. An unfinished attempt is Incomplete. An exit with a missed objective is Retry. Otherwise A starts at 95, B at 90 and C below 90. These are experimental thresholds. The exit-trigger-v3 protocol keeps comparisons separate from earlier runs.
+The preview starts in Room A. A hall opens into Room B through two doorways: the direct door is
+closed, and the alternate door leads to the exit zone in Room B. In the preview, reaching the
+exit zone is enough to finish. On Quest you have to open the exit (see below).
 
-Multi-room requires at least two MRUK rooms and different room IDs at Start and Exit. Redrawing the Quest boundary does not define study rooms. A saved layout may need recalibration after a rescan.
+## Building and installing on Quest 3
 
-## Desktop preview
+1. Choose **ExitReady > Build Quest APK**. If Unity switches the build target to Android, wait
+   for the import to finish and select the menu item again. The build uses
+   `Assets/Scenes/QuestStudy.unity` and writes `Builds/Quest/ExitReady.apk`.
+2. Install it with Meta Quest Developer Hub, or run
+   `adb install -r Builds/Quest/ExitReady.apk`.
 
-1. Open this Unity project in **6000.6.0f1** and let Package Manager finish importing the dependencies.
-2. Open `Assets/Scenes/SampleScene.unity` and enter Play Mode. Select **Begin evacuation**.
-3. Walk with **WASD**, look with the **mouse** or **arrow keys**, press **E** for the alarm, or hold **E** to carry the virtual extinguisher and hold **left mouse** to spray. **Esc** stops the run.
-4. The review screen shows the run outcome, route, event times, movement metrics, and a scrub-able replay. To review an exported run, return to the briefing screen and paste its JSON path into **Open a saved study run**.
+**Named builds.** When Unity runs in batch mode, `QuestBuild.cs` accepts an optional flag such
+as `-exitReadyCompare`, `-exitReadyAssist`, `-exitReadyModels`, `-exitReadyGuided`,
+`-exitReadyAuto`, `-exitReadyBeam` or `-exitReadyCore`. The flag doesn't change what's in the
+app. It names the output (for example `Builds/Quest/ExitReady-Compare.apk`) and turns on extra
+build-time self-checks for the drills, replay and, with `-exitReadyModels` or later, the
+licensed models. `-exitReadyCompare` runs every check.
 
-The preview starts in Room A. The hall opens into Room B through two doorways. The direct door is closed, and the alternate door leads to the exit zone inside Room B.
+On Windows, `Install-Compare.cmd`, `Install-Assist.cmd`, `Install-Models.cmd`,
+`Install-Guided.cmd`, `Install-Auto.cmd` and `Install-Beam.cmd` install the matching APK from
+`Builds/Quest` over USB. They use the `adb.exe` that ships with Unity 6000.6.0f1 and ask you to
+confirm the device before installing.
 
-## Build for Quest 3
+## Using ExitReady on Quest
 
-1. Install Unity Android Build Support with its SDK, NDK, and OpenJDK modules. Enable developer mode on the headset.
-2. Choose **ExitReady > Build Quest APK**. If Unity changes the active build target to Android, wait for the import to finish and select the menu item again. The build command uses `Assets/Scenes/QuestStudy.unity` and writes `Builds/Quest/ExitReady.apk`.
-3. Install the APK on Quest 3 with Meta Quest Developer Hub or `adb install -r Builds/Quest/ExitReady.apk`.
-4. Allow spatial-data access when prompted. On the Quest home screen, move the left stick up/down and press **A** to select. Select **Mode** to toggle between **Single room** (default) and **Multi-room**. Each mode saves its own calibration.
-5. Select **Single room / point to exit** or **Manual setup / saved layout** for normal runs. This reads existing MRUK data without requesting Space Setup. **Scan a new room** and **Rescan existing space** open Quest Space Setup. Only use those when the room is missing or has changed. Press **A** after saving a scan, or **B** if cancelled. The system boundary is separate from the saved room. Setup displays furniture labels when the scan provides them.
+Allow spatial-data access when prompted. On the home screen, move the left stick up and down
+and press **A** to select.
 
-Start in your usual upright posture. The simulated fire starts immediately. Smoke spreads in the fire room and descends over 20 seconds. The headset estimates ducking from a 19% drop in starting eye height, with a 13% release threshold. The dashboard distinguishes time ducking anywhere from time ducking under a threatening layer and time in simulated smoke. These are simulation metrics, not measurements of air quality or reliable posture classification. Only lower your head if comfortable and keep the floor and obstacles visible.
-6. **Run dashboard** and **Replay runs** open the same run browser, newest first. Move the left stick up/down to select a saved run. **A** opens the 2D map. **X** requests the MR ghost in the original scanned space. **B** returns home. A dash marks an event with no recorded time.
+### Home menu
 
-### Reviewing a run on Quest
+- **Mode** switches between **Single room** (default) and **Multi-room**. Each mode keeps its
+  own calibration. Multi-room needs at least two MRUK rooms, with Start and Exit in different
+  rooms. Redrawing the Quest boundary doesn't define rooms.
+- **Single room / point to exit** and **Manual setup / saved layout** are the normal ways to
+  start. Both read the existing scan without opening Space Setup.
+- **Scan a new room** and **Rescan existing space** open Quest Space Setup. Use them only when
+  the room is missing or has changed. Press **A** after saving a scan, or **B** if you
+  cancelled.
+- **Drill** opens the drill list (left stick, **A** to confirm, **B** to cancel). Switching
+  drills keeps your calibration. Standard Assessment is the default.
+- **Run dashboard** and **Replay runs** open the run browser (see
+  [Telemetry, replay and run comparison](#telemetry-replay-and-run-comparison)).
 
-During playback, **A** pauses, resumes or restarts at the end. Move the left stick horizontally to scrub and pause. **X** cycles 1×, 2× and 0.5×. **B** returns to the selected run. The mint line traces recorded movement and the gold line connects optimal waypoints. The map is schematic. It does not reconstruct walls.
+### Guided setup (point to exit)
 
-New Quest runs store room identifiers and poses, controller, extinguisher and nozzle transforms, per-front intensity and smoke-layer data alongside head samples. The translucent ghost approximates posture from head height. Orange markers show recorded fire intensity, and a capped disc indicates smoke-layer height and spread. Spray direction uses a fixed-length line. These are reconstructions, not video. Review while stationary with clear space. No live drill or score runs during replay.
+Stand at the start. Point the right controller at clear floor 1.7 to 8 m away inside the
+current room, leaving space before the physical door, and press the right trigger to place the
+virtual exit. Nearby detected door frames can supply orientation and size only. The planner
+checks both routes against the scanned floor and furniture, and puts the alarm and
+extinguisher near the start.
 
-Old records support head-path and event review only. MR replay requires matching room UUIDs, consistent relative poses and tracking. It does not request a new scan. If unavailable, open the map instead. Treat exported spatial data as private.
+Check every marker and the Quest boundary visually. **B** lets you aim again, **Y** switches to
+manual setup and **X** returns home. **A** accepts the preview. Then review the fire location,
+face the junction and press **A** again. At the first marker in Single room, the left index
+trigger previews a course facing forward, sampling the floor footprint and rejecting detected
+obstructions.
 
-### Calibrate the study space
+### Manual setup and calibration
 
-In single-room mode, place all seven markers in one scanned room. Treat the hall and door labels as virtual decision points on clear floor. In multi-room mode, use connected rooms on one floor with distinct start and exit rooms. Keep both routes clear. Press **X** during setup to return home. Stand at each spot and press **A** to record it on the scanned floor.
+Stand at each spot and press **A** to record it on the scanned floor. **B** undoes the last
+point, **Y** starts over and **X** returns home.
 
-1. **Start room** and **Hall junction** establish the start location and heading.
-2. **Route A** and **Route B** are intermediate waypoints on two paths from the junction to the same exit. Their saved IDs remain direct and alternate. Blocked Exit can close either branch. Door Check places a hot decoy on one branch. Smoke Corridor uses the junction and Route B as gates.
-3. **Exit door** marks the finish. Hold a free controller within 30 cm of the simulated pad for three seconds, then press its index trigger after COOL appears.
-4. **Virtual alarm** and **Virtual extinguisher** place optional interactions. Use clear locations away from real safety equipment.
+1. **Start room** and **Hall junction** set the start location and heading.
+2. **Route A** and **Route B** are waypoints on two paths from the junction to the same exit.
+   Blocked Exit can close either branch, Door Check puts a hot decoy on one, and Smoke Corridor
+   uses the junction and Route B as gates.
+3. **Exit door** marks the finish. When placing it, **A** uses your current position, and the
+   right index trigger suggests a point 0.85 m inside the nearest scanned door frame.
+4. **Virtual alarm** and **Virtual extinguisher** place optional interactions. Put them in clear
+   spots away from real safety equipment.
 
-Keep the five route waypoints at least 0.75 m (2.5 ft) apart. The app fits the waypoint detection zones to the calibrated spacing. Press **B** during calibration to undo the last point or **Y** to start over.
+Keep the five route waypoints at least 0.75 m (2.5 ft) apart. In Single room, place every
+marker in one scanned room and treat the hall and doors as virtual decision points on clear
+floor. The layout is saved against the room's anchors and reused on the next launch. If you
+rescan or an anchor moves, check the markers again.
 
-Walk the space and check the setup markers before pressing **A** to save. The headset reuses this layout against the same room anchors on the next launch. If Space Setup is rescanned or an anchor moves, verify the markers again before starting.
+### Fire location
 
-### Select a drill
+Standard, Kitchen, Assist and Pet prefer a scanned table within 1.6 m of Route A. Electrical
+uses the floor. Otherwise the app samples nearby floor spots in the same room, checking room
+edges, furniture and marker spacing, and falls back to Route A. Check the FIRE preview before
+starting. The left index trigger shuffles floor positions, and the right index trigger picks a
+table within 3 m (or resets to Route A when aimed away).
 
-On the start screen choose **Drill**, use the left stick up/down, then **A** to confirm or **B** to cancel. Choose automatic or manual setup. Switching drills preserves calibration. The menu selection lasts for this app session. Standard Assessment is the default.
+### Running a drill
 
-- **Kitchen Grease Fire** uses a virtual pan and a 12-second spread interval. During the ready screen, optionally point the right controller at the centre of a clear MRUK table and press the index trigger. Aim away from tables and press the right trigger to restore Route A. The fallback is a virtual range. Only large, horizontal tables in the fire room away from the start and exit qualify. During the drill, point either free controller at the virtual LID, OFF or WATER choice and press its index trigger. These choices are simulated. Do not use real water or touch cookware or furniture. The generic extinguisher is absent in this drill. Evacuation is always available.
-- **Electrical Fire** adds a sparking breaker cabinet with a five-second spread interval and an alarm objective.
-- **Smoke Corridor** uses two X-button gates, increases radial growth and reduces smoke descent time from 20 seconds to 10. Exposure is timed.
-- **Blocked Exit** closes the shorter branch at the junction or after four seconds and checks the remaining branch.
-- **Assist an Occupant** places a virtual person at the junction. Aim at the person and press the free index trigger to alert them. The person attempts to navigate independently to the exit.
-- **Pet Rescue** is single-room only. Aim at Scout near the junction and press either index trigger to toggle follow/wait. Scout uses a local, sampled floor grid and avoids detected obstructions and simulated fire. Near the exit Scout targets the marked exit zone. Keep exiting even if Scout is blocked. The drill ends at the participant's exit. The purple replay marker is Scout. No voice, cloud API, or assignment files are required.
+Press **A** at the start, facing the junction, and stay there for the 3-second countdown. The
+fire starts immediately. Smoke spreads in the fire room and comes down over 20 seconds.
 
-Opening the checked exit ends the Quest drill. Review the secondary objective in the scored debrief. These are simulated evacuation tasks. The common suppression model does not teach agent selection or real-world firefighting procedures.
+| Action | How |
+| --- | --- |
+| Pick up the extinguisher | Hold either grip near or aimed at it. Release to put it on the floor. To hand it over, grip with the other hand and release the first (if both grab at once, the right hand wins) |
+| Spray | Index trigger on the hand holding the extinguisher |
+| Pull the alarm / alert the occupant | Aim the free hand and press its index trigger (works while spraying) |
+| Open the exit | Hold a free controller within 30 cm of the exit pad for 3 s with the grip released. When it shows **COOL**, press the index trigger near the pad |
+| Stop the run | **B** |
 
-### Fire location and playback
+Arriving at the exit is never enough on Quest: you have to check the pad and open it. In
+Door Check, the hot decoy stays blocked.
 
-Run Install-Guided.cmd on the development PC with the Quest connected over USB. The update uses adb install -r.
+**Drill details**
 
-Standard, Kitchen, Assist and Pet prefer a qualifying scanned table within 1.6 m of Route A. Electrical uses floor placement. Otherwise the app samples nearby floor locations in the same room, checking room edges, scanned volumes and marker spacing. If none qualify it uses Route A. Verify the FIRE preview and Quest boundary before starting. Left index trigger shuffles floor positions. Right index trigger selects a qualifying table within 3 m or resets to Route A when aimed away. The route graph leaves both branches open for a relocated fire. The reference route does not model subsequent spread. Location comparisons use room coordinates rounded to 10 cm.
+- **Kitchen Grease Fire:** a virtual pan and a 12-second spread interval. On the ready screen,
+  you can point the right controller at the centre of a clear, large, horizontal table in the
+  fire room and press the trigger to put the pan there. Otherwise a virtual range is used.
+  During the drill, point at the virtual LID, OFF or WATER choice and press the index trigger.
+  There is no extinguisher in this drill, and you can always evacuate.
+- **Electrical Fire:** a sparking breaker cabinet with a 5-second spread interval.
+- **Smoke Corridor:** two X-button gates, faster radial growth, and smoke coming down in 10 s
+  instead of 20.
+- **Blocked Exit:** the shorter branch closes at the junction or after four seconds.
+- **Assist an Occupant:** the person waits in the start room, facing you, at a clear spot to
+  the side of both routes (or at the junction if there's no such spot).
+  Aim at them and press a free trigger to alert them. You can leave while they are still moving.
+- **Pet Rescue:** aim at Scout near the junction and press either index trigger to toggle
+  follow and wait. Scout avoids detected obstructions and the fire. The drill ends when *you*
+  exit, so keep going even if Scout is blocked.
+- **Door Check:** manual mode puts a HOT decoy on a random branch and the COOL door at the exit
+  (guided mode uses a virtual branch door). Door letters change between runs. There is no fire
+  or equipment in this drill.
 
-Replay uses a tapered beam for recorded headset direction in both the map and room views. It does not measure eye movement.
+Posture: the headset counts ducking when your eye height drops 19% below where you started,
+and releases at 13%. Start in your usual upright posture. Only lower your head if it's
+comfortable, and keep the floor and obstacles in view.
 
-### Controllers
+## Scoring
 
-At the start marker, face the alarm waypoint and press **A**. Both Touch controllers work independently. Hold either side grip near or aimed at the extinguisher. Use that same hand's index trigger to spray. Aim the other hand and press its index trigger to activate the alarm or alert a virtual occupant, even while spraying. For a handoff, grip near the handle with the receiving hand and release the current grip. If both hands grab at once the right hand takes priority. Release to place the tank on the calibrated floor. **B** stops the run.
+The debrief scores each attempt out of 100:
 
-New recordings include both controller poses and the acting hand on interaction events. The MR replay shows the left controller in blue and the right controller in mint. Older recordings have no left-hand data.
+| Points | For |
+| --- | --- |
+| 40 | Opening the exit |
+| 20 | Checking the cool pad |
+| 25 | The drill objective |
+| up to 15 | Completing the run, minus rounded seconds in smoke |
 
-The simulated charge, range, growth and suppression rates are game parameters. They do not model real fire equipment. Use a spotter, maintain a clear walking area, keep passthrough and the system boundary active, and verify stop and tracking-loss behavior before participant sessions. Retain consent, opt-out and debrief procedures.
+The drill objective is the alarm for Standard, Kitchen and Electrical. For the others it is
+both gates (Smoke Corridor), visiting the detour (Blocked Exit), alerting the occupant
+(Assist), the pet's arrival (Pet Rescue), or no early or hot attempts (Door Check).
 
-### Asset credits
+An unfinished attempt is **Incomplete**, and an exit with a missed objective is **Retry**.
+Otherwise the grade is **A** from 95, **B** from 90, and **C** below 90. These thresholds are
+experimental. The `exit-trigger-v3` protocol keeps comparisons separate from earlier runs.
 
-The [Korean Fire Extinguisher 01](https://polyhaven.com/a/korean_fire_extinguisher_01) by UM JOORIN is from Poly Haven (CC0). This project uses its FBX and body, glass and paper color maps. The crackle, hiss and siren are generated in the project.
+## Telemetry, replay and run comparison
 
-Fire, smoke and discharge use selected URP materials and animation sheets from Unity Technologies' [Particle Pack | Starter Assets](https://assetstore.unity.com/packages/vfx/particles/particle-pack-starter-assets-127325) under the Unity Asset Store EULA. The imported assets are in `Assets/ExitReady/Resources/PackFX`. Do not distribute the raw pack separately.
+- **The study condition** is locked in `Assets/ExitReady/Resources/FixedScenario.json`. The fire
+  starts immediately, poses are sampled at a nominal 10 Hz (actual times are recorded), and the
+  trial ends at 120 s if nothing else ends it first.
+- **Each run's JSON** holds run, condition and layout IDs, time-stamped head poses and
+  directions, room transitions, waypoints reached, action events and the final event. Newer
+  Quest runs also store room IDs and poses, both controllers, the extinguisher and nozzle, fire
+  intensity per front, and the smoke layer. Each file has a random run ID, which links it to
+  questionnaires and debrief notes collected separately.
+- **Metrics:** time to exit is shown only for completed evacuations. The route baseline is the
+  shortest path in the waypoint graph (horizontal distances between calibrated points). Path
+  length uses horizontal headset movement, backtracks count A–B–A waypoint sequences, and
+  stationary time counts each still period after its first second.
+- **Where files are:** on Windows, `Application.persistentDataPath/ExitReadyRuns` (the review
+  screen shows the path). On Quest, pull them with
+  `adb pull /sdcard/Android/data/edu.csci5629.exitready/files/ExitReadyRuns ./QuestRuns`, then
+  open one in the desktop preview.
 
-## Telemetry and replay
+**Reviewing on Quest.** **Run dashboard** and **Replay runs** open the same browser, newest
+first. Select a run with the left stick, then press **A** for the 2D map, **X** for the MR ghost
+in the original scanned space, or **B** to go back. During playback, **A** pauses, resumes or
+restarts, the left stick scrubs, and **X** cycles 1×, 2× and 0.5×. The mint line is your
+recorded path and the gold line is the optimal route. The map is schematic and doesn't
+redraw walls. The ghost's posture is estimated from head height. Orange markers show fire
+intensity, a disc shows smoke height and spread, and a tapered beam shows head direction (not
+eye tracking). Old recordings support head path and events only. MR replay needs the same room
+UUIDs and tracking, and won't request a new scan. If it's unavailable, use the map.
 
-- The locked condition is `Assets/ExitReady/Resources/FixedScenario.json`. Fire begins immediately, pose uses a nominal 10 Hz sampling rate, and the trial ends at 120 seconds if there is no earlier outcome. The app records actual sample times.
-- The JSON contains run, condition and layout IDs, time-stamped poses, head orientation and forward direction, room transitions, observed waypoints, action events, and the terminal event. Forward direction is a head-direction proxy. Each file has a random run ID for linking to externally collected questionnaires and debrief notes.
-- Time to exit is shown only for completed evacuations. The route baseline is the shortest traversable path in the authored waypoint graph, using horizontal distances between calibrated points. Path length uses horizontal headset displacement. Backtracks count A–B–A waypoint sequences. Stationary time counts the portion of each below-threshold interval after its first second.
-- On Windows, files live in `Application.persistentDataPath/ExitReadyRuns`. The review screen shows the saved path. On Quest, retrieve the JSON with `adb pull /sdcard/Android/data/edu.csci5629.exitready/files/ExitReadyRuns ./QuestRuns` and import a file in the desktop preview.
+**Comparing attempts.** In the dashboard, select a run and press **Y**. The app looks through
+saved history in both directions, preferring runs with matching conditions. Up and down change
+only the second run, and **Y** returns to the selected one. Differences are *selected minus
+comparison*. Score differences need the same drill, platform, room mode and scoring protocol,
+with grades on both. Exit time needs two completed exits. Other pairs are shown as
+"context only".
 
-[Meta MRUK setup documentation](https://developers.meta.com/vr/documentation/unity/unity-mr-utility-kit-gs/)
+## Safety and limitations
+
+- These are simulated evacuation tasks. Charge, range, growth and suppression rates are game
+  parameters, not models of real fire equipment, and the common suppression model doesn't teach
+  which extinguisher to use. The headset simulates temperature, and it can't detect real heat.
+  Kitchen choices are simulated, so don't use real water or touch cookware or furniture.
+- Ducking, smoke exposure and posture are simulation metrics. They aren't measurements of air
+  quality or a reliable posture classification.
+- The fire placement and reference route don't model fire spread after the start.
+- A saved layout may need recalibrating after a rescan.
+- For participant sessions: use a spotter, keep a clear walking area, keep passthrough and the
+  system boundary on, keep all interactions away from real doors and people, check stop and
+  tracking-loss behaviour beforehand, and keep consent, opt-out and debrief procedures in place.
+  Treat exported spatial data as private.
+
+## Project history
+
+This branch is the final version (v3). Earlier versions are kept on their own branches:
+
+| Branch | What it is |
+| --- | --- |
+| `feature/v1` | v1: a single room-exit fire drill built on MRUK, with a readiness score and debrief |
+| `feature/v2` | The v2 plan: named phases from groundwork to real props |
+| `v2/demo-sprint` | v2: a scenario catalogue with five drills, runtime NavMesh room navigation, surprise ignition, and reworked smoke and HUD |
+| `test/mruk-baseline` | The first MRUK scene setup and debug tools |
+
+v3 was rebuilt in a new project layout. It keeps the v2 design: the drill list, the alarm,
+extinguisher and door checks, and the exit-first scoring.
+
+## Team and acknowledgements
+
+**Team**
+
+- **Devansh Thakkar:** v1 and v2 builds (MRUK room loading, drill framework, scenarios, room
+  navigation), headset footage and live demo.
+- **Shivank Sapra:** ExitReady v3 implementation, technical report and evaluation.
+- **Samuel Bhat:** presentation, demo video and user guide.
+
+**Assets and tools**
+
+- [Korean Fire Extinguisher 01](https://polyhaven.com/a/korean_fire_extinguisher_01) by UM
+  JOORIN, Poly Haven (CC0). This project uses its FBX and the body, glass and paper colour maps.
+- [Particle Pack | Starter Assets](https://assetstore.unity.com/packages/vfx/particles/particle-pack-starter-assets-127325)
+  by Unity Technologies, under the Unity Asset Store EULA. It provides the fire, smoke and
+  discharge materials and animation sheets. The raw pack is not distributed.
+- [Fire Extinguisher Realistic](https://assetstore.unity.com/packages/3d/props/fire-extinguisher-realistic-230711)
+  by AK STUDIO ART and
+  [Survivalist character](https://assetstore.unity.com/packages/3d/characters/survivalist-character-181470)
+  by Slayver, Unity Asset Store (optional imports, not distributed).
+- The crackle, hiss and siren sounds are generated in the project.
+- [Meta MR Utility Kit](https://developers.meta.com/vr/documentation/unity/unity-mr-utility-kit-gs/)
+  for scene understanding, and Unity 6 with URP and OpenXR.
