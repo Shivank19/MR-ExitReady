@@ -335,7 +335,9 @@ This branch is the final version (v3). Earlier versions are kept on their own br
 | `test/mruk-baseline` | The first MRUK scene setup and debug tools |
 
 v3 was rebuilt in a new project layout. It keeps the v2 design: the drill list, the alarm,
-extinguisher and door checks, and the exit-first scoring.
+extinguisher and door checks, and the exit-first scoring. What we planned, decided and fixed
+in v2 is written up in [docs/after-v1.md](docs/after-v1.md). The full v2 plan
+(`docs/v2-plan.md`) is on the `feature/v2` branch.
 
 ## Team and acknowledgements
 
