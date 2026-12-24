@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: DevAgentSettings
   m_EditorClassIdentifier: Meta.XR.ImmersiveDebugger.DevAgent::Meta.XR.ImmersiveDebugger.DevAgent.RuntimeSettings
   enabled: 0
-  serverAddress: 10.54.2.142
+  serverAddress: 10.54.3.237
   serverPort: 48735
-  useVoiceSdkForInput: 0
+  mcpServerPort: 48736
   witConfiguration: {fileID: 0}
   witClientAccessToken: 
   pushToTalkButton: 1
   handPushToTalkGesture: 0
   enableDelayedRelease: 1
   releaseDelay: 0.8
-  accessToken: 5815a647935b491a90f209d53ab81204
+  accessToken: 9c4cbaa4fe49487797c25441861b56ca
