@@ -8,13 +8,24 @@ exit in your real space, seen through passthrough. You then run the drill on foo
 records what you do (route, timing, posture in smoke, alarm and door checks), scores the
 attempt, and lets you replay it on a 2D map or as a ghost in the original room.
 
-CSCI 5629 final project. Team: Devansh Thakkar, Shivank Sapra, Samuel Bhat. See
-[Team and acknowledgements](#team-and-acknowledgements).
+CSCI 5629: AI Enabled Mixed Reality, final project. Built by Devansh Thakkar, Shivank Sapra
+and Samuel Bhat. See [Team and acknowledgements](#team-and-acknowledgements).
+
+**How it works:** route finding (Dijkstra on the route graph, BFS for the occupant and pet),
+the guided-setup planner, fire spread and suppression, posture tracking, each drill's rules and
+the run metrics are explained in [docs/how-it-works.md](docs/how-it-works.md).
+
+### Demo videos
+
+- [Standard run](https://drive.google.com/file/d/1-NhLx_TXQ7A9y1f3rm5LZxpLwXUru6eY/view?usp=sharing)
+- [Replay on the map](https://drive.google.com/file/d/14js2OblPndtmZcfPlO1RxTLqJDhpV6D0/view?usp=sharing)
+- [Replay as an MR ghost](https://drive.google.com/file/d/1RoqjOYYenj9EIJdHWI9zRTs4x4ba8H05/view?usp=sharing)
 
 ---
 
 ## Contents
 
+- [How it works (detailed)](docs/how-it-works.md)
 - [What it does](#what-it-does)
 - [Repository layout](#repository-layout)
 - [Requirements](#requirements)
@@ -51,6 +62,11 @@ CSCI 5629 final project. Team: Devansh Thakkar, Shivank Sapra, Samuel Bhat. See
 - **Simulated hazards.** Fire with growth and suppression, smoke that spreads in the fire room
   and comes down over 20 s, a pull station and siren, and a carryable extinguisher with a
   limited charge.
+- **Route planning.** The course is a small graph (start, junction, two branches, exit).
+  Dijkstra's algorithm finds the reference route and recomputes the detour when a branch
+  closes. The occupant and Scout find their own way with a breadth-first search on a 25 cm
+  floor grid, avoiding furniture and the fire. If the fire cuts every route to the exit for
+  2 s, the run ends as *trapped*.
 - **Debrief and review.** A score and grade after each run. Every run is saved as JSON and can
   be replayed on a 2D map or in mixed reality, and compared with an earlier attempt.
 
@@ -325,22 +341,34 @@ extinguisher and door checks, and the exit-first scoring.
 
 **Team**
 
-- **Devansh Thakkar:** v1 and v2 builds (MRUK room loading, drill framework, scenarios, room
-  navigation), headset footage and live demo.
-- **Shivank Sapra:** ExitReady v3 implementation, technical report and evaluation.
-- **Samuel Bhat:** presentation, demo video and user guide.
+| Team member | Focus | Project work |
+| --- | --- | --- |
+| Devansh Thakkar | Prototype and core mechanics | Initial setup, room scanning and early interaction design, core mechanics, scenario implementation and debugging |
+| Shivank Sapra | Quest implementation and refinement | Drill logic, scenario implementation, replay system, asset integration, testing and debugging |
+| Samuel Bhat | Scenarios, scoring and testing | Designing and testing scenarios, dashboard feedback, scoring mechanics and debugging |
 
-**Assets and tools**
+**Platform**
 
-- [Korean Fire Extinguisher 01](https://polyhaven.com/a/korean_fire_extinguisher_01) by UM
-  JOORIN, Poly Haven (CC0). This project uses its FBX and the body, glass and paper colour maps.
+- Unity 6 (URP)
+- OpenXR
+- [Meta MR Utility Kit (MRUK)](https://developers.meta.com/vr/documentation/unity/unity-mr-utility-kit-gs/)
+  for Quest 3
+
+**Fire, smoke and particle effects**
+
 - [Particle Pack | Starter Assets](https://assetstore.unity.com/packages/vfx/particles/particle-pack-starter-assets-127325)
-  by Unity Technologies, under the Unity Asset Store EULA. It provides the fire, smoke and
-  discharge materials and animation sheets. The raw pack is not distributed.
-- [Fire Extinguisher Realistic](https://assetstore.unity.com/packages/3d/props/fire-extinguisher-realistic-230711)
-  by AK STUDIO ART and
-  [Survivalist character](https://assetstore.unity.com/packages/3d/characters/survivalist-character-181470)
-  by Slayver, Unity Asset Store (optional imports, not distributed).
+  published by Unity Technologies, obtained from the Unity Asset Store (Asset Store EULA). It
+  provides the fire, smoke and discharge materials and animation sheets. The raw pack is not
+  distributed.
 - The crackle, hiss and siren sounds are generated in the project.
-- [Meta MR Utility Kit](https://developers.meta.com/vr/documentation/unity/unity-mr-utility-kit-gs/)
-  for scene understanding, and Unity 6 with URP and OpenXR.
+
+**3D models and assets**
+
+- [Fire Extinguisher Realistic](https://assetstore.unity.com/packages/3d/props/fire-extinguisher-realistic-230711)
+  published by AK Studio Art, obtained from the Unity Asset Store (optional import, not
+  distributed).
+- [Survivalist character](https://assetstore.unity.com/packages/3d/characters/survivalist-character-181470)
+  published by Slayver, obtained from the Unity Asset Store (optional import, not distributed).
+- [Korean Fire Extinguisher 01](https://polyhaven.com/a/korean_fire_extinguisher_01) by UM
+  JOORIN, Poly Haven (CC0). This is the default extinguisher in the repository: its FBX and the
+  body, glass and paper colour maps.
